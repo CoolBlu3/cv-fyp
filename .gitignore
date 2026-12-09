@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Dataset & Pictures
+CRACK500
+*.png
+*.jpg
+
+# Model Weights
+*.pth
+
+# Virtual environments
+.venv
+
+# Mac Files
+.DS_Store
