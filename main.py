@@ -26,6 +26,9 @@ SEED = 42
 # Probability cutoff for turning model output into a crack mask when scoring
 VAL_THRESHOLD = 0.5
 
+# Floor the cosine schedule decays to by the final epoch
+COSINE_MIN_LR = 1e-6
+
 TRAIN_DIR = "./CRACK500/traincrop/traincrop"
 VAL_DIR = "./CRACK500/valcrop/valcrop"
 
@@ -114,13 +117,19 @@ def parse_args():
                    help="'none' = randomly initialised encoder")
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--epochs", type=int, default=30)
-    p.add_argument("--lr", type=float, default=2e-4)
+    p.add_argument("--lr", type=float, default=2e-4,
+                   help="Starting learning rate")
+    p.add_argument("--scheduler", choices=("cosine", "none"), default="cosine",
+                   help="'cosine' decays the LR to near zero by the last epoch; "
+                        "'none' keeps it constant")
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--val-interval", type=int, default=2)
     args = p.parse_args()
 
     if args.run_name is None:
-        args.run_name = f"{args.aug}_{args.encoder_weights}_seed{args.seed}"
+        args.run_name = (
+            f"{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
+        )
     return args
 
 
@@ -175,6 +184,16 @@ def main(args):
         weight_decay=1e-4
     )
 
+    # Learning-rate schedule. Cosine: big steps early, shrinking smoothly to
+    # COSINE_MIN_LR by the final epoch so the model settles instead of bouncing.
+    # Stepped once per epoch.
+    if args.scheduler == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=args.epochs, eta_min=COSINE_MIN_LR
+        )
+    else:
+        scheduler = None
+
     # 3. Training Loop
     epochs = args.epochs
     val_interval = args.val_interval
@@ -195,6 +214,7 @@ def main(args):
       # ==========================================
       model.train()
       running_train_loss = 0.0
+      current_lr = optimizer.param_groups[0]["lr"]
 
       for images, masks in train_loader:
         images, masks = images.to(device), masks.to(device)
@@ -207,7 +227,11 @@ def main(args):
         running_train_loss += loss.item()
 
       avg_train_loss = running_train_loss / len(train_loader)
-      row = {"epoch": epoch + 1, "train_loss": round(avg_train_loss, 6)}
+      row = {
+          "epoch": epoch + 1,
+          "lr": f"{current_lr:.3e}",
+          "train_loss": round(avg_train_loss, 6),
+      }
 
       # ==========================================
       # PHASE 2: VALIDATION (Runs EVERY N EPOCHS)
@@ -272,6 +296,10 @@ def main(args):
 
       append_metrics(run_dir, row)
 
+      # Move the LR one step along the schedule, ready for the next epoch
+      if scheduler is not None:
+        scheduler.step()
+
       # ==========================================
       # PHASE 3: ALWAYS SAVE LATEST CHECKPOINT
       # ==========================================
@@ -280,6 +308,7 @@ def main(args):
           "epoch": epoch,
           "model_state_dict": model.state_dict(),
           "optimizer_state_dict": optimizer.state_dict(),
+          "scheduler_state_dict": scheduler.state_dict() if scheduler else None,
           "loss": avg_train_loss,
         }, latest_path)
 

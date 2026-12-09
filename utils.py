@@ -9,7 +9,7 @@ import torch
 RUNS_ROOT = "runs"
 
 METRIC_FIELDS = [
-    "epoch", "train_loss", "val_loss", "iou", "f1", "precision", "recall",
+    "epoch", "lr", "train_loss", "val_loss", "iou", "f1", "precision", "recall",
 ]
 
 
