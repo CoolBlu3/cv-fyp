@@ -11,6 +11,9 @@ CRACK500
 *.png
 *.jpg
 
+# Logs
+*.txt
+
 # Model Weights
 *.pth
 

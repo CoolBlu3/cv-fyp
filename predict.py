@@ -4,9 +4,11 @@ import numpy as np
 import segmentation_models_pytorch as smp
 from PIL import Image, ImageOps
 
+from utils import get_device
+
 def run_prediction():
     # 1. Set the device (uses Mac GPU if available)
-    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    device = get_device()
     print(f"Using device: {device}")
 
     # 2. Re-create the exact same model architecture

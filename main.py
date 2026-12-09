@@ -1,27 +1,49 @@
-import cv2
-import torch
-import time
-from torch.utils.data import Dataset, DataLoader
-import glob, os
-import segmentation_models_pytorch as smp
+import argparse
+import glob
+import os
 import random
-from PIL import Image
+import time
+
+import cv2
 import numpy as np
+import segmentation_models_pytorch as smp
+import torch
+from PIL import Image
+from torch.utils.data import DataLoader, Dataset
+
+from augmentations import AUG_CHOICES, build_transform
+from utils import (
+    append_metrics,
+    compute_metrics,
+    confusion_counts,
+    get_device,
+    init_run,
+    save_json,
+)
+
+SEED = 42
+
+# Probability cutoff for turning model output into a crack mask when scoring
+VAL_THRESHOLD = 0.5
+
+TRAIN_DIR = "./CRACK500/traincrop/traincrop"
+VAL_DIR = "./CRACK500/valcrop/valcrop"
+
 
 class CrackDataset(Dataset):
 
     # Initializing the dataset for crack images. To be loaded into pytorch.
-    def __init__(self, image_dir, augment=False):
-        # Getting the  sorted paths to the images.
+    def __init__(self, image_dir, transform):
+        # Getting the sorted paths to the images.
         self.image_paths = sorted(
             glob.glob(f"{image_dir}/*.jpg") + glob.glob(f"{image_dir}/*.JPG")
         )
 
-        # Defining resnet34 to be encoder for the model
-        self.preprocessing_fn = smp.encoders.get_preprocessing_fn("resnet34", "imagenet")
+        # Albumentations pipeline (augmentation if training, then resize)
+        self.transform = transform
 
-        # To toggle augmentation. Used only for training, NOT validation
-        self.augment = augment
+        # ImageNet normalisation, same for every run so inputs stay identical
+        self.preprocessing_fn = smp.encoders.get_preprocessing_fn("resnet34", "imagenet")
 
     def __len__(self):
         return len(self.image_paths)
@@ -41,24 +63,12 @@ class CrackDataset(Dataset):
         if mask is None:
             raise FileNotFoundError(f"Missing mask at {mask_path}")
 
-        # Normalize mask to 0.0 or 1.0. True if white, False if black
-        mask = (mask > 127).astype("float32")
+        # Normalize mask to 0 or 1. 1 if white, 0 if black
+        mask = (mask > 127).astype(np.uint8)
 
-        # Preprocessing / Augmentation. Resizes image to fit 512x512 size
-        image = cv2.resize(image, (512, 512))
-        mask = cv2.resize(mask, (512, 512), interpolation=cv2.INTER_NEAREST)
-
-        # If required, will augment (During training)
-        if self.augment:
-            # 50% chance to flip horizontally
-            if random.random() > 0.5:
-                image = cv2.flip(image, 1)  # 1 = Horizontal
-                mask = cv2.flip(mask, 1)
-
-            # 50% chance to flip vertically (Great for pavement!)
-            if random.random() > 0.5:
-                image = cv2.flip(image, 0)  # 0 = Vertical
-                mask = cv2.flip(mask, 0)
+        # Augment (training only) and resize. Applied to image and mask together.
+        out = self.transform(image=image, mask=mask)
+        image, mask = out["image"], out["mask"].astype(np.float32)
 
         image = self.preprocessing_fn(image)
 
@@ -68,10 +78,6 @@ class CrackDataset(Dataset):
 
         return image, mask
 
-SEED = 42
-
-# Probability cutoff for turning model output into a crack mask when scoring
-VAL_THRESHOLD = 0.5
 
 def set_seed(seed=SEED):
     """Seeds all random number generators for reproducible runs."""
@@ -81,46 +87,78 @@ def set_seed(seed=SEED):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
+
 def seed_worker(worker_id):
-    """Gives each DataLoader worker a distinct, reproducible seed."""
+    """Gives each DataLoader worker a distinct, reproducible seed.
+
+    Albumentations keeps its own random generator, and every worker starts
+    with a copy of the same one, so it has to be reseeded per worker. Without
+    this, all workers would apply identical augmentations.
+    """
     worker_seed = torch.initial_seed() % 2**32
     random.seed(worker_seed)
     np.random.seed(worker_seed)
+    dataset = torch.utils.data.get_worker_info().dataset
+    while not hasattr(dataset, "transform"):  # unwrap Subset etc.
+        dataset = dataset.dataset
+    dataset.transform.set_random_seed(worker_seed)
 
-def main():
-    set_seed(SEED)
+
+def parse_args():
+    p = argparse.ArgumentParser(description="Train a U-Net for crack segmentation")
+    p.add_argument("--run-name", default=None,
+                   help="Folder name under runs/. Default: <aug>_<encoder>_seed<seed>")
+    p.add_argument("--aug", choices=AUG_CHOICES, default="geom",
+                   help="Training augmentation (geometric only; no photometric noise)")
+    p.add_argument("--encoder-weights", choices=("imagenet", "none"), default="imagenet",
+                   help="'none' = randomly initialised encoder")
+    p.add_argument("--seed", type=int, default=SEED)
+    p.add_argument("--epochs", type=int, default=30)
+    p.add_argument("--lr", type=float, default=2e-4)
+    p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--val-interval", type=int, default=2)
+    args = p.parse_args()
+
+    if args.run_name is None:
+        args.run_name = f"{args.aug}_{args.encoder_weights}_seed{args.seed}"
+    return args
+
+
+def main(args):
+    set_seed(args.seed)
+
+    # Each run gets its own folder: config.json, metrics.csv, weights, summary
+    run_dir = init_run(args.run_name, vars(args))
+    print(f"Run folder: {run_dir}")
 
     # Intializing crack dataset for training and evaluation.
-    train_dataset: Dataset = CrackDataset(image_dir="./CRACK500/traincrop/traincrop", augment=True)
-    val_dataset = CrackDataset(image_dir="./CRACK500/valcrop/valcrop", augment=False)
+    train_dataset = CrackDataset(
+        TRAIN_DIR, build_transform(args.aug, train=True, seed=args.seed)
+    )
+    val_dataset = CrackDataset(VAL_DIR, build_transform(train=False))
 
     # Sets the hardware compute device to utilize tensors for deep learning.
-    device = torch.device(
-        "cuda" if torch.cuda.is_available()
-        else "mps" if torch.backends.mps.is_available()
-        else "cpu"
-    )
+    device = get_device()
 
     # Define the loaders for train and evaluation datasets
     g = torch.Generator()
-    g.manual_seed(SEED)
+    g.manual_seed(args.seed)
 
     train_loader = DataLoader(
-        train_dataset, batch_size=32, shuffle=True, num_workers=2,
+        train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=2,
         worker_init_fn=seed_worker, generator=g,
     )
-    val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False, num_workers=2)
+    val_loader = DataLoader(
+        val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=2
+    )
 
     # 1. Create Model (U-Net with a ResNet34 backbone)
     model = smp.Unet(
         encoder_name="resnet34",
-        encoder_weights="imagenet",
+        encoder_weights=None if args.encoder_weights == "none" else "imagenet",
         in_channels=3,
         classes=1,         # Binary segmentation (Crack vs Background)
     ).to(device)
-
-    model = model.to(device)
-
 
     # 2. Loss & Optimizer
     # DiceLoss or Combined (BCE + Dice) is best for thin cracks
@@ -132,19 +170,23 @@ def main():
 
     # Model parameter optimizer for segmenting cracks
     optimizer = torch.optim.Adam(
-        model.parameters(), 
-        lr=2e-4, 
+        model.parameters(),
+        lr=args.lr,
         weight_decay=1e-4
     )
 
     # 3. Training Loop
-    epochs = 30
-
-    # Validation for saving weights, checked every N epochs
-    val_interval = 2
+    epochs = args.epochs
+    val_interval = args.val_interval
     best_val_iou = 0.0
+    best_epoch = None
+    best_metrics = None
+
+    best_path = os.path.join(run_dir, "best_model.pth")
+    latest_path = os.path.join(run_dir, "latest_checkpoint.pth")
 
     print('Starting training...')
+    start = time.time()
 
     for epoch in range(epochs):
 
@@ -165,6 +207,7 @@ def main():
         running_train_loss += loss.item()
 
       avg_train_loss = running_train_loss / len(train_loader)
+      row = {"epoch": epoch + 1, "train_loss": round(avg_train_loss, 6)}
 
       # ==========================================
       # PHASE 2: VALIDATION (Runs EVERY N EPOCHS)
@@ -187,39 +230,47 @@ def main():
 
             # Threshold probabilities into a binary crack mask
             preds = (torch.sigmoid(outputs) > VAL_THRESHOLD).float()
-            tp += (preds * masks).sum().item()
-            fp += (preds * (1 - masks)).sum().item()
-            fn += ((1 - preds) * masks).sum().item()
+            b_tp, b_fp, b_fn = confusion_counts(preds, masks)
+            tp += b_tp
+            fp += b_fp
+            fn += b_fn
 
         avg_val_loss = running_val_loss / len(val_loader)
 
         # Metrics computed once from the totals (not averaged per batch)
-        eps = 1e-7
-        val_iou = tp / (tp + fp + fn + eps)
-        val_f1 = 2 * tp / (2 * tp + fp + fn + eps)
-        val_precision = tp / (tp + fp + eps)
-        val_recall = tp / (tp + fn + eps)
+        metrics = compute_metrics(tp, fp, fn)
+        val_iou = metrics["iou"]
 
         print(
             f"Epoch [{epoch+1}/{epochs}] - Train Loss: {avg_train_loss:.4f} | Val"
-            f" Loss: {avg_val_loss:.4f} | IoU: {val_iou:.4f} | F1: {val_f1:.4f}"
-            f" | P: {val_precision:.4f} | R: {val_recall:.4f}"
+            f" Loss: {avg_val_loss:.4f} | IoU: {val_iou:.4f} |"
+            f" F1: {metrics['f1']:.4f} | P: {metrics['precision']:.4f} |"
+            f" R: {metrics['recall']:.4f}"
+        )
+
+        row.update(
+            val_loss=round(avg_val_loss, 6),
+            **{k: round(v, 6) for k, v in metrics.items()},
         )
 
         # Save best_model.pth ONLY when validation runs and IoU improves
         if val_iou > best_val_iou:
           print(
               f" --> Validation IoU improved from {best_val_iou:.4f} to"
-              f" {val_iou:.4f}! Saving best_model.pth"
+              f" {val_iou:.4f}! Saving {best_path}"
           )
           best_val_iou = val_iou
-          torch.save(model.state_dict(), "best_model.pth")
+          best_epoch = epoch + 1
+          best_metrics = {"val_loss": avg_val_loss, **metrics}
+          torch.save(model.state_dict(), best_path)
       else:
         # On non-validation epochs, just print training loss
         print(
             f"Epoch [{epoch+1}/{epochs}] - Train Loss: {avg_train_loss:.4f} |"
             " Val: Skipped"
         )
+
+      append_metrics(run_dir, row)
 
       # ==========================================
       # PHASE 3: ALWAYS SAVE LATEST CHECKPOINT
@@ -230,12 +281,18 @@ def main():
           "model_state_dict": model.state_dict(),
           "optimizer_state_dict": optimizer.state_dict(),
           "loss": avg_train_loss,
-        }, "latest_checkpoint.pth")
+        }, latest_path)
+
+    total_time_minutes = (time.time() - start) / 60
+    save_json(os.path.join(run_dir, "summary.json"), {
+        "best_epoch": best_epoch,
+        "best_val_iou": best_val_iou,
+        "best_val_metrics": best_metrics,
+        "val_threshold": VAL_THRESHOLD,
+        "training_minutes": round(total_time_minutes, 2),
+    })
+    print(f"Total training time: {total_time_minutes:.2f} minutes")
+
 
 if __name__ == '__main__':
-    start = time.time()
-    main()
-    end = time.time()
-
-    total_time_minutes = (end - start) / 60
-    print(f"Total training time: {total_time_minutes:.2f} minutes")
+    main(parse_args())
