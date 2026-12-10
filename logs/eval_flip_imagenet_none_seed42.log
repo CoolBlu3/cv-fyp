@@ -1,0 +1,23 @@
+Using device: mps
+Weights: runs/flip_imagenet_none_seed42/best_model.pth
+
+Validation (348 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.6810 |  0.8102 |  0.8106 |  0.8098
+ 0.40 |  0.6802 |  0.8097 |  0.8195 |  0.8001
+ 0.50 |  0.6787 |  0.8086 |  0.8272 |  0.7908
+ 0.60 |  0.6764 |  0.8070 |  0.8350 |  0.7807
+ 0.70 |  0.6726 |  0.8042 |  0.8441 |  0.7680
+
+Best threshold on validation (by IoU): 0.3
+
+Test (1124 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.5746 |  0.7298 |  0.7192 |  0.7407
+ 0.40 |  0.5735 |  0.7289 |  0.7280 |  0.7298
+ 0.50 |  0.5719 |  0.7276 |  0.7359 |  0.7195
+ 0.60 |  0.5696 |  0.7258 |  0.7441 |  0.7084
+ 0.70 |  0.5661 |  0.7230 |  0.7539 |  0.6945
+
+FINAL TEST RESULT @ threshold 0.3: IoU 0.5746 | F1 0.7298 | Precision 0.7192 | Recall 0.7407
+Saved runs/flip_imagenet_none_seed42/eval_results.json

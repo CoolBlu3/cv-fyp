@@ -1,0 +1,19 @@
+{
+  "run_name": "geom_imagenet_cosine_seed42",
+  "aug": "geom",
+  "encoder_weights": "imagenet",
+  "seed": 42,
+  "epochs": 30,
+  "lr": 0.0002,
+  "scheduler": "cosine",
+  "batch_size": 32,
+  "val_interval": 2,
+  "started": "2026-12-09T23:53:39",
+  "git_commit": "900005d",
+  "versions": {
+    "torch": "2.13.0",
+    "albumentations": "2.0.8",
+    "segmentation_models_pytorch": "0.5.0"
+  },
+  "device": "mps"
+}
