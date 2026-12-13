@@ -3,7 +3,8 @@
 Rows: noise types. Columns: clean, mild, medium, severe.
 One grid per sample image, saved to figures/noise_preview_<n>.png.
 
-    uv run make_noise_preview.py
+Run from the project root:
+    uv run python -m scripts.make_noise_preview
 """
 import glob
 import os

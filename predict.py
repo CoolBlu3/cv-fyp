@@ -1,3 +1,5 @@
+import os
+
 import cv2
 import torch
 import numpy as np
@@ -74,12 +76,13 @@ def run_prediction():
     blended_bgr = cv2.cvtColor(blended, cv2.COLOR_RGB2BGR)
 
     # 8. Save Outputs
-    cv2.imwrite("predicted_mask_bw.png", pred_mask_resized)
-    cv2.imwrite("predicted_overlay.png", blended_bgr)
+    os.makedirs("figures/predict", exist_ok=True)
+    cv2.imwrite("figures/predict/predicted_mask_bw.png", pred_mask_resized)
+    cv2.imwrite("figures/predict/predicted_overlay.png", blended_bgr)
 
     print("Success! Output files saved:")
-    print("  - Binary Mask: 'predicted_mask_bw.png'")
-    print("  - Red Overlay: 'predicted_overlay.png'")
+    print("  - Binary Mask: 'figures/predict/predicted_mask_bw.png'")
+    print("  - Red Overlay: 'figures/predict/predicted_overlay.png'")
 
 if __name__ == "__main__":
     run_prediction()

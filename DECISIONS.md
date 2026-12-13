@@ -212,7 +212,7 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   for shadows; clusters of overlapping ellipses for stains), then
   `output = image x (1 - alpha x darkness x tint)`, with a blue tint for shadows
   (skylight) and a brown tint for stains (oil). Severity = number, size, darkness.
-- **Evidence:** `noise_comparison_builtin_vs_custom/builtin_vs_custom.png`
+- **Evidence:** `figures/builtin_vs_custom.png`
   (training image #632), with script and README.
 - **Report section:** Methodology, noise design; figure.
 - **Draft wording:** *Albumentations' RandomShadow was not used because its
@@ -262,9 +262,30 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 | bright | gamma | 0.67 | 0.45 | 0.33 |
 - **Reason:** chosen visually from preview grids on training images so that mild is
   visible, severe is harsh but plausible, and levels are clearly distinct.
-- **Open point:** severe dark leaves dark asphalt very dark (mean brightness about
-  35/255); gamma about 2.6 would soften it.
-- **Status:** Draft (confirm with supervisor using the preview grids).
+- **Severe dark: keep gamma 3.0 (decided 2026-12-13).** Worry: it makes images very
+  dark, which could erase cracks (and so measure lost information, not robustness).
+  Alternatives: gamma 2.6 or 2.4. Checked on 190 training images (every 10th), using
+  crack contrast = mean brightness of the road just around the crack minus mean
+  brightness of the crack (grayscale, 0-255):
+
+  | Setting | Mean brightness | Median crack contrast | Crack still visible (contrast >= 5) |
+  |---|---|---|---|
+  | clean | 127 | 32 | 94% |
+  | medium (2.2) | 63 | 23 | 93% |
+  | **severe 3.0 (kept)** | **42** | **16** | **91%** |
+  | 2.6 | 51 | 20 | 92% |
+  | 2.4 | 56 | 22 | 92% |
+
+  Reason: at 3.0 the crack stays visible in almost as many images as clean (91% vs
+  94%), so severe is harsh but fair. A lighter gamma would put severe too close to
+  medium (brightness 51 vs 63), making the levels uneven. Evidence:
+  `figures/dark_severity_compare.png`, `scripts/check_dark_severity.py`.
+  Draft wording: "Severe under-exposure (gamma 3.0) reduces mean image brightness to
+  about one third of the clean value, yet cracks remain darker than the surrounding
+  surface in 91% of training images (94% when clean), so the most severe level
+  degrades visibility without removing the crack signal."
+- **Status:** dark confirmed; other parameters Draft (confirm with supervisor using the
+  preview grids).
 
 ### E6. Masks are never changed by noise
 - **Decision:** all noise is image-only.
@@ -314,4 +335,5 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Noisy training:** probability of applying noise (e.g. 50%), which severities, and
   whether to hold out noise types or the severe level to test generalisation to
   unseen noise.
-- **Confirm severity parameters** (E5) and the number of levels (E4).
+- **Confirm severity parameters** (E5; severe dark already confirmed) and the number
+  of levels (E4).

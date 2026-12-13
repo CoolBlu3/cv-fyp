@@ -24,7 +24,11 @@ SegFormer not started. Next: confirm the draft noise catalogue, then noisy test 
 - `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
 - `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
 - `noise.py`: DRAFT noise catalogue, `build_noise(type, severity, seed)`, image-only;
-  `noise_seed()` gives fixed per-image seeds. `make_noise_preview.py` draws preview grids.
+  `noise_seed()` gives fixed per-image seeds.
+- `scripts/`: figure and check scripts, run from the root as `uv run python -m scripts.<name>`
+  (`make_noise_preview`, `compare_builtin_vs_custom`, `check_dark_severity`).
+- `figures/`: all images (index in `figures/README.md`). `logs/`: training/eval logs
+  (`eval_original_baseline.log` is the very first run, IoU 0.570).
 - `predict.py`: single-image visual demo (known issues, see CHANGELOG).
 - Data: `CRACK500/{traincrop,valcrop,testcrop}/...`; masks are `<image>.png`.
   Dataset and `*.pth` are git-ignored.

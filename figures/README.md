@@ -1,14 +1,21 @@
-# Built-in vs custom noise: shadows and stains
+# Figures
 
-Shows why shadows and stains use custom OpenCV transforms instead of
+All figures use training images only, never test images. Regenerate any of them from
+the project root with the script listed.
+
+| Figure | Shows | Script |
+|---|---|---|
+| `noise_preview_{1,2,3}.png` | every noise type at clean / mild / medium / severe | `uv run python -m scripts.make_noise_preview` |
+| `builtin_vs_custom.png` | built-in vs custom shadows and stains (below) | `uv run python -m scripts.compare_builtin_vs_custom` |
+| `dark_severity_compare.png` | severe dark at gamma 3.0 vs 2.6 vs 2.4 (DECISIONS E5) | `uv run python -m scripts.check_dark_severity` |
+| `predict/` | old single-image demo output of `predict.py` | `uv run predict.py` |
+
+## Built-in vs custom noise: shadows and stains
+
+`builtin_vs_custom.png` shows why shadows and stains use custom OpenCV transforms instead of
 Albumentations' built-in `RandomShadow` and `Spatter`.
 
-- `builtin_vs_custom.png`: the figure (clean, mild, medium, severe for each row)
-- `compare_builtin_vs_custom.py`: the code that generates it
-
-Regenerate from the project root:
-
-    uv run noise_comparison_builtin_vs_custom/compare_builtin_vs_custom.py
+Columns: clean, mild, medium, severe.
 
 | Row | Source | Verdict |
 |---|---|---|

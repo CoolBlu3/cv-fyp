@@ -4,7 +4,7 @@ Every noise is IMAGE-ONLY: the crack mask is never changed, because noise does
 not move the cracks. Each type has three fixed severity levels whose parameters
 are written down here (they become the methodology table in the report).
 
-DRAFT parameters: review them with the preview grid (make_noise_preview.py)
+DRAFT parameters: review them with the preview grid (scripts/make_noise_preview.py)
 before fixing them for experiments.
 
 Usage:

@@ -142,7 +142,7 @@ Latest update: 13 Dec 2026
     remembering if motion blur is ever reintroduced.
 - Checked for every type and severity: shape and dtype preserved, mask unchanged,
   same seed gives the same output, placement varies between images.
-- Preview: `uv run make_noise_preview.py` writes `figures/noise_preview_{1,2,3}.png`,
+- Preview: `uv run python -m scripts.make_noise_preview` writes `figures/noise_preview_{1,2,3}.png`,
   using **training** images only (switched from test images so no design choice is
   made by looking at the test set)
   (PNG files are git-ignored; regenerate them with the script).
@@ -178,13 +178,29 @@ Latest update: 13 Dec 2026
     gloss or texture; polygonal shadows with no dappled tree shadows), and there are no
     published parameters for them, so the algorithm and parameters must be described
     and the preview grid shown as evidence of plausibility.
-  - Side-by-side figure (training image #632): `noise_comparison_builtin_vs_custom/`
-    holds `builtin_vs_custom.png`, the script that generates it, and a README.
+  - Side-by-side figure (training image #632): `figures/builtin_vs_custom.png`, made by
+    `scripts/compare_builtin_vs_custom.py`; verdict table in `figures/README.md`.
     (An earlier version used a test image and was deleted.)
 - Observations: grain is much less visible on coarse, textured surfaces
   than on smooth ones.
-- **Still draft:** parameters to be confirmed by the user (and supervisor) from the
-  preview grids before any experiments.
+- **Severe dark kept at gamma 3.0** (user decision, 13 Dec 2026). Checked against
+  gamma 2.6 and 2.4 on 190 training images with `scripts/check_dark_severity.py` (new; figure
+  `figures/dark_severity_compare.png`). At 3.0 the crack is still darker than the road
+  around it in 91% of images (94% clean); lighter settings would put severe too close
+  to medium. Details in DECISIONS E5.
+- **Still draft:** the other parameters, to be confirmed by the user (and supervisor)
+  from the preview grids before any experiments.
+
+
+### 11. Folder tidy-up (14 Dec 2026)
+- Figure and check scripts moved to `scripts/` (`make_noise_preview.py`,
+  `compare_builtin_vs_custom.py`, `check_dark_severity.py`); run them from the
+  project root with `uv run python -m scripts.<name>`. Same outputs as before.
+- All images now live in `figures/` (index and built-in vs custom verdict table in
+  `figures/README.md`). `noise_comparison_builtin_vs_custom/` removed.
+- `predict.py` now saves its output to `figures/predict/`.
+- `eval_log.txt` moved to `logs/eval_original_baseline.log` (now tracked by git).
+- No change to training, evaluation or noise code.
 
 ---
 

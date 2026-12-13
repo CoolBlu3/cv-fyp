@@ -10,7 +10,7 @@ Rows (top to bottom):
 Columns: clean, mild, medium, severe.
 
 Uses a TRAINING image only (never test). Run from the project root:
-    uv run noise_comparison_builtin_vs_custom/compare_builtin_vs_custom.py
+    uv run python -m scripts.compare_builtin_vs_custom
 """
 import glob
 import os
@@ -28,7 +28,7 @@ from noise import SEVERITIES, build_noise, noise_seed  # noqa: E402
 
 TRAIN_DIR = os.path.join(ROOT, "CRACK500", "traincrop", "traincrop")
 IMAGE_INDEX = 632            # training image with a visible crack on smooth asphalt
-OUT_PATH = os.path.join(HERE, "builtin_vs_custom.png")
+OUT_PATH = os.path.join(ROOT, "figures", "builtin_vs_custom.png")
 TILE_W, TILE_H = 320, 180
 LABEL_W, HEADER_H = 230, 34
 
