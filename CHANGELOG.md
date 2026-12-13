@@ -1,7 +1,9 @@
 # FYP Change Log: Pavement Crack Segmentation
 
-Record of code changes, design decisions and results. Latest update: 10 Dec 2026
-(3-seed baseline and full augmentation/schedule ablation added).
+Record of code changes and results, by date. The reasoning behind design decisions,
+with draft report wording, is in `DECISIONS.md`.
+Latest update: 13 Dec 2026
+(project status, noise pipeline plan and draft noise catalogue added).
 
 ---
 
@@ -105,6 +107,84 @@ Record of code changes, design decisions and results. Latest update: 10 Dec 2026
   - `9276cbb` Add U-Net crack segmentation training and prediction
   - `8c662f7` Add Albumentations geometric baseline, evaluation and run logging
   - `900005d` Add learning rate decay to runs
+
+### 10. Noise catalogue, draft (`noise.py`, `make_noise_preview.py`, 13 Dec 2026)
+- `build_noise(type, severity, seed)` returns an **image-only** Albumentations
+  pipeline; the mask is never changed. `noise_seed(index, type, severity)` gives a
+  stable per-image seed (crc32), so every model sees identical corrupted images.
+- 6 types x 3 severities (mild / medium / severe), each pinned to fixed parameters.
+  Motion blur and JPEG compression were drafted and reviewed, then dropped (user
+  decisions, 13 Dec 2026; JPEG reasoning in `DECISIONS.md` E1):
+
+| Type | Transform | Mild | Medium | Severe |
+|---|---|---|---|---|
+| shadow | custom `SoftShadows` (soft edges, blue tint, no stacking) | 1 shape, darkness 0.30 | 2 shapes, 0.45 | 3 shapes, 0.60 |
+| stain | custom `Stains` (oil spots, brownish) | 2 stains, darkness 0.35 | 4, 0.50 | 7, 0.65 |
+| grain | `GaussNoise` (std, fraction of max) | 0.04 | 0.08 | 0.15 |
+| blur | `GaussianBlur` (sigma) | 1.0 | 2.0 | 3.5 |
+| dark | `RandomGamma` (under-exposure) | gamma 1.5 | 2.2 | 3.0 |
+| bright | `RandomGamma` (over-exposure) | gamma 1/1.5 | 1/2.2 | 1/3.0 |
+
+- Fixes made while drafting:
+  - Albumentations' `RandomShadow` draws hard-edged triangles that look like
+    glitches, so it was replaced by a custom soft-edged shadow.
+  - Brightness offsets turned "severe" lighting completely black; switched to gamma.
+  - Lighting was split into separate **dark** and **bright** types (user decision,
+    13 Dec 2026). A single type randomly went darker or brighter, which mixed two
+    different effects and made severities inconsistent between images.
+  - Albumentations' contrast reduction (`RandomBrightnessContrast`, negative contrast)
+    scales pixels towards zero, i.e. it **darkens** rather than flattens (-0.3 = 30%
+    darker). It made severe "bright" darker than medium, so it was removed;
+    exposure is gamma only. Mean brightness now grades cleanly, e.g. clean 133 ->
+    dark 99/67/45, bright 163/187/203.
+  - (Dropped type) `MotionBlur` shifted image content by up to 2.5 px relative to the
+    mask even with `allow_shifted=False`; `direction_range=(0, 0)` fixed it. Worth
+    remembering if motion blur is ever reintroduced.
+- Checked for every type and severity: shape and dtype preserved, mask unchanged,
+  same seed gives the same output, placement varies between images.
+- Preview: `uv run make_noise_preview.py` writes `figures/noise_preview_{1,2,3}.png`,
+  using **training** images only (switched from test images so no design choice is
+  made by looking at the test set)
+  (PNG files are git-ignored; regenerate them with the script).
+- **Design decision: custom OpenCV transforms for shadows and stains.**
+  The original plan was to use Albumentations' built-in transforms for these two
+  noise types: `RandomShadow` for shadows and `Spatter` for stains. Both were tried
+  and rendered on CRACK500 crops, and neither was realistic enough for road conditions:
+  - **`RandomShadow`** draws hard-edged, spiky triangles and polygons. Real cast
+    shadows have soft edges (a penumbra) and larger, smoother shapes. Overlapping
+    shadows also stacked darker, which real shadows from one sun do not do. The
+    result looked like a rendering glitch rather than a shadow.
+  - **`Spatter`** (mud and rain modes) simulates dirt or water **on the camera lens**,
+    not marks on the road surface. It is the "spatter" corruption from ImageNet-C
+    (Hendrycks & Dietterich, 2019). Across a sweep of 9 settings it produced either a
+    fine speckle over the whole image, many small bluish blobs everywhere, or an
+    overall dark-blue tint. It never produced a few distinct dark patches like oil
+    spots, and the number and size of blobs cannot be controlled directly, which
+    makes severity levels hard to define.
+  - **Outcome:** two custom transforms were written with OpenCV and NumPy and plugged
+    into Albumentations as image-only transforms (`ImageOnlyTransform` subclasses):
+    - `SoftShadows`: large random polygons, Gaussian-blurred edges (penumbra),
+      overlaps not stacked, slight blue tint (skylight).
+    - `Stains`: clusters of overlapping random ellipses for irregular outlines,
+      blurred edges, slight brown tint (oil).
+    Both darken the image as `output = image x (1 - alpha x darkness x tint)`, where
+    alpha is the soft-edged shape mask. Albumentations still supplies the pipeline,
+    the seeded random generator and the mask pass-through; OpenCV does the drawing
+    (`cv2.fillPoly`, `cv2.ellipse`, `cv2.GaussianBlur`).
+  - **For the report:** grain, blur, dark and bright use Albumentations built-ins;
+    shadows and stains are custom transforms implemented with OpenCV within the
+    Albumentations framework, because the built-in options did not model road-surface
+    conditions realistically. Limitations: shapes are simplified (flat stains with no
+    gloss or texture; polygonal shadows with no dappled tree shadows), and there are no
+    published parameters for them, so the algorithm and parameters must be described
+    and the preview grid shown as evidence of plausibility.
+  - Side-by-side figure (training image #632): `noise_comparison_builtin_vs_custom/`
+    holds `builtin_vs_custom.png`, the script that generates it, and a README.
+    (An earlier version used a test image and was deleted.)
+- Observations: grain is much less visible on coarse, textured surfaces
+  than on smooth ones.
+- **Still draft:** parameters to be confirmed by the user (and supervisor) from the
+  preview grids before any experiments.
 
 ---
 
@@ -217,11 +297,52 @@ Observations:
 
 ---
 
+## Project status (13 Dec 2026)
+
+| Objective | U-Net | SegFormer |
+|---|---|---|
+| 1. Clean baseline (train clean, test clean) | Done: test IoU 0.588 +/- 0.002 | Not started |
+| 2. Noise degradation (train clean, test noisy) | Not started | Not started |
+| 3. Robust training (train noisy, test noisy) | Not started | Not started |
+| Added: train noisy, test clean | Not started | Not started |
+
+---
+
+## Noise pipeline plan (agreed direction, not yet built)
+
+1. **Noise catalogue, `noise.py`:** `build_noise(type, severity)` returns an
+   image-only Albumentations transform; masks are never changed. Fixed,
+   documented parameters for mild / medium / severe (these become a methodology table).
+   Draft types: shadows (`RandomShadow`), graininess (`GaussNoise`, `ISONoise`),
+   blur (`GaussianBlur`, `MotionBlur`), lighting (`RandomBrightnessContrast`,
+   `RandomGamma`), compression (`ImageCompression`), oil spots / stains (custom
+   transform, none built in; interesting because stains can look like cracks).
+2. **Preview grid:** every type x severity on a few images, to judge realism
+   before fixing parameters. Show the supervisor; good report figure.
+3. **Fixed noisy test set (objective 2):** generated on the fly with a fixed
+   per-image seed (image index + noise type), so every model sees identical
+   corrupted images. Chosen over saving to disk (about 20,000 PNGs, several GB);
+   library versions are recorded in each run's config. Save a small sample for
+   inspection. Add `--noise` / `--severity` to `evaluate.py` and a sweep script that
+   builds an IoU table per type x severity. Evaluate the 3 baseline models (no training).
+4. **Noisy training (objective 3):** `--noise` option in `main.py`, applying a random
+   type and severity per image with some probability (e.g. 50%, keeping clean images).
+   Options to decide: hold out "severe" or some noise types to test generalisation to
+   unseen noise. Model selection stays on clean validation for every run.
+5. **Logging and tests:** noise settings in `config.json`; tests that masks are
+   unchanged and the same seed gives the same noisy image.
+
+Decisions still needed from the user: final noise types (and whether to include
+stains), severity levels (from the preview grid), training noise probability, and
+whether to hold out any types or severities.
+
+---
+
 ## Next steps
 1. ~~Run seeds 1 and 2 of the baseline~~ Done 10 Dec 2026: test IoU 0.588 +/- 0.002.
-2. Commit the `runs/*/` JSON and CSV files and `logs/` as the experiment record.
-3. Build the noise pipeline (Albumentations photometric corruptions) and a fixed,
-   seeded noisy test set with severity levels (e.g. mild/medium/severe per noise type).
+2. ~~Commit the run records and logs~~ Done. Full aug/schedule ablation done 10 Dec 2026 (see Results).
+3. **Next:** confirm the noise catalogue from the preview grids (draft in `noise.py`),
+   then build the fixed noisy test set and evaluate the 3 baseline models (objective 2).
 4. Implement SegFormer (similar size, e.g. MiT-B2) with the same geometric pipeline.
    Decide and document: same training recipe for both models, or each model's standard recipe.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.

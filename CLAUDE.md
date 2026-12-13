@@ -1,0 +1,56 @@
+# FYP: Deep Learning-Based Pavement Crack Segmentation
+
+Final year project (CCDS26-0726). Read `CHANGELOG.md` (what changed, results) and
+`DECISIONS.md` (why: design decisions with draft report wording) before suggesting work.
+
+## Research question
+Does training with synthetic noise (Albumentations) make crack segmentation more
+robust, and how does a CNN (U-Net) compare with a vision transformer (SegFormer)?
+
+Objectives, each for BOTH U-Net and SegFormer:
+1. Clean baseline: train clean, test clean
+2. Noise degradation: train clean, test noisy
+3. Robust training: train noisy, test noisy
+Plus (added): train noisy, test clean, to separate robustness from general regularisation.
+
+Status: only U-Net objective 1 is done (test IoU 0.588 +/- 0.002, 3 seeds).
+SegFormer not started. Next: confirm the draft noise catalogue, then noisy test set
+(see CHANGELOG "Next steps").
+
+## Code layout
+- `main.py`: training (U-Net ResNet34, ImageNet). CLI options; writes `runs/<name>/`.
+- `evaluate.py`: threshold sweep on val, reports test at the val-chosen threshold.
+  `--run <name>` saves `eval_results.json`.
+- `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
+- `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
+- `noise.py`: DRAFT noise catalogue, `build_noise(type, severity, seed)`, image-only;
+  `noise_seed()` gives fixed per-image seeds. `make_noise_preview.py` draws preview grids.
+- `predict.py`: single-image visual demo (known issues, see CHANGELOG).
+- Data: `CRACK500/{traincrop,valcrop,testcrop}/...`; masks are `<image>.png`.
+  Dataset and `*.pth` are git-ignored.
+
+## Commands
+- Train: `uv run main.py` (default: `--aug geom --scheduler cosine --seed 42`)
+- Evaluate: `uv run evaluate.py --run <run_name>`
+- Long runs: wrap in `caffeinate -i`, log with `| tee logs/<name>.log`, use `python -u`.
+
+## Rules and decisions (do not change without asking)
+- **Baseline uses geometric augmentation only.** Photometric changes (brightness,
+  blur, noise, shadows, stains) are the experimental variable and must stay out of
+  the baseline.
+- Baseline recipe is fixed: geom + cosine lr (2e-4 -> 1e-6), Adam, Dice 0.55 + BCE 0.45,
+  30 epochs, batch 32, 512x512. Its gain comes from geom + cosine together (ablation).
+- Metrics: strict pixel-exact, crack-class IoU/F1/P/R from counts over the whole set.
+- Threshold and best epoch are chosen on validation only; test is never used for tuning.
+- Report results as mean +/- std over 3 seeds (seed noise is about +/-0.002 IoU).
+- Commit before training so `config.json` records a clean git commit.
+- Never overwrite a run folder; every experiment gets its own run name.
+- Shadows and stains are custom OpenCV transforms (`SoftShadows`, `Stains`) because
+  Albumentations' `RandomShadow` and `Spatter` were not realistic (see CHANGELOG section 10).
+- Noise previews and design choices use training images only, never test images.
+- Keep `CHANGELOG.md` updated with code changes and results, and `DECISIONS.md` with
+  every design decision (alternatives, reason, evidence, draft report wording, status).
+
+## Working with the user
+- Undergraduate, learning as they go: explain simply, recommend rather than list options.
+- Limited time: prefer small, verifiable steps and overnight training runs (~1 h per run on MPS).
