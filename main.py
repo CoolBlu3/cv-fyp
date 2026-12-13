@@ -12,6 +12,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 from augmentations import AUG_CHOICES, build_transform
+from noise import build_noise, noise_seed
 from utils import (
     append_metrics,
     compute_metrics,
@@ -36,7 +37,7 @@ VAL_DIR = "./CRACK500/valcrop/valcrop"
 class CrackDataset(Dataset):
 
     # Initializing the dataset for crack images. To be loaded into pytorch.
-    def __init__(self, image_dir, transform):
+    def __init__(self, image_dir, transform, noise_type=None, severity=None):
         # Getting the sorted paths to the images.
         self.image_paths = sorted(
             glob.glob(f"{image_dir}/*.jpg") + glob.glob(f"{image_dir}/*.JPG")
@@ -44,6 +45,12 @@ class CrackDataset(Dataset):
 
         # Albumentations pipeline (augmentation if training, then resize)
         self.transform = transform
+
+        # Optional fixed test-time noise (objective 2). Each image gets its own
+        # seed from its index, so every model sees exactly the same noisy images.
+        # Image only: the mask is never changed. None = clean (training default).
+        self.noise_type = noise_type
+        self.severity = severity
 
         # ImageNet normalisation, same for every run so inputs stay identical
         self.preprocessing_fn = smp.encoders.get_preprocessing_fn("resnet34", "imagenet")
@@ -68,6 +75,12 @@ class CrackDataset(Dataset):
 
         # Normalize mask to 0 or 1. 1 if white, 0 if black
         mask = (mask > 127).astype(np.uint8)
+
+        # Fixed, seeded noise at the original resolution, before resizing
+        if self.noise_type is not None:
+            noise = build_noise(self.noise_type, self.severity,
+                                seed=noise_seed(idx, self.noise_type, self.severity))
+            image = noise(image=image)["image"]
 
         # Augment (training only) and resize. Applied to image and mask together.
         out = self.transform(image=image, mask=mask)

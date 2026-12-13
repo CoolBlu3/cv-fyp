@@ -188,6 +188,10 @@ Latest update: 13 Dec 2026
   `figures/dark_severity_compare.png`). At 3.0 the crack is still darker than the road
   around it in 91% of images (94% clean); lighter settings would put severe too close
   to medium. Details in DECISIONS E5.
+- **All-type visibility check** (14 Dec 2026): new `scripts/check_noise_contrast.py`
+  (training images only). No type or level erases cracks: crack still visible in
+  >= 91% of 190 training images at every level (94% clean). Table and limitations in
+  DECISIONS E5.
 - **Still draft:** the other parameters, to be confirmed by the user (and supervisor)
   from the preview grids before any experiments.
 
@@ -202,9 +206,22 @@ Latest update: 13 Dec 2026
 - `eval_log.txt` moved to `logs/eval_original_baseline.log` (now tracked by git).
 - No change to training, evaluation or noise code.
 
----
+### 12. Noisy evaluation, objective 2 (`evaluate_noise.py`, new, 14 Dec 2026)
+- `CrackDataset` (main.py) takes optional `noise_type` and `severity`. When set, each
+  image gets fixed noise seeded from its index (`noise_seed`), at the original
+  resolution before resizing. The mask is never changed. Default `None` = clean, so
+  training is unchanged.
+- `evaluate_noise.py`: loads each run's `best_model.pth` and its threshold chosen on
+  clean validation (`eval_results.json`), and scores clean + every noise type x
+  severity at that fixed threshold (no re-tuning on noisy data).
+  - `--split val` (default) calibrates the noise levels; `--split test` is the final
+    run, done once after the catalogue is frozen (refuses to overwrite without
+    `--force`).
+  - Saves `runs/<run>/noise_eval_<split>.json` (results, threshold, git commit and the
+    noise parameters used) and `results/noise_<split>.{md,csv}` (mean +/- std over
+    runs, drop vs clean).
+- Check: clean validation IoU for seed 42 = 0.6970, identical to `evaluate.py`.
 
-## Results
 
 All results: U-Net ResNet34 (ImageNet), Dice+BCE, Adam lr 2e-4, 30 epochs, batch 32,
 seed 42, threshold 0.5 (chosen on validation), strict pixel-exact crack-class metrics.
@@ -295,6 +312,13 @@ Observations:
 - **For the report:** the baseline recipe's gain is attributable to geometric
   augmentation and the cosine schedule **together**; neither improves results on its own.
 
+### Noise calibration on validation (14 Dec 2026, objective 2 preparation)
+3 baseline seeds, each at its clean-val threshold; IoU mean over seeds (clean 0.696).
+Severe level: blur 0.655, shadow 0.374, dark 0.206, grain 0.202, stain 0.191,
+bright 0.054. All types monotonic in severity. Shadows/stains/dark mainly cause false
+positives; grain/bright mainly cause missed cracks. No parameters changed; catalogue
+frozen. Full table: `results/noise_val.md`; reasoning: DECISIONS E8.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -357,8 +381,9 @@ whether to hold out any types or severities.
 ## Next steps
 1. ~~Run seeds 1 and 2 of the baseline~~ Done 10 Dec 2026: test IoU 0.588 +/- 0.002.
 2. ~~Commit the run records and logs~~ Done. Full aug/schedule ablation done 10 Dec 2026 (see Results).
-3. **Next:** confirm the noise catalogue from the preview grids (draft in `noise.py`),
-   then build the fixed noisy test set and evaluate the 3 baseline models (objective 2).
+3. ~~Confirm the noise catalogue; build the noisy evaluation~~ Done 14 Dec 2026:
+   calibrated on validation and frozen (DECISIONS E8). **Next:** run the test sweep
+   once: `uv run evaluate_noise.py --split test`.
 4. Implement SegFormer (similar size, e.g. MiT-B2) with the same geometric pipeline.
    Decide and document: same training recipe for both models, or each model's standard recipe.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.

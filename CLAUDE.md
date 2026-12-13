@@ -14,19 +14,24 @@ Objectives, each for BOTH U-Net and SegFormer:
 Plus (added): train noisy, test clean, to separate robustness from general regularisation.
 
 Status: only U-Net objective 1 is done (test IoU 0.588 +/- 0.002, 3 seeds).
-SegFormer not started. Next: confirm the draft noise catalogue, then noisy test set
+Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibration.
+SegFormer not started. Next: U-Net noisy test sweep (objective 2), then SegFormer
 (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training (U-Net ResNet34, ImageNet). CLI options; writes `runs/<name>/`.
 - `evaluate.py`: threshold sweep on val, reports test at the val-chosen threshold.
   `--run <name>` saves `eval_results.json`.
+- `evaluate_noise.py`: objective 2 sweep, clean-trained runs scored under every noise
+  condition at their clean-val threshold. `--split val` to calibrate, `--split test` once.
+  Results in `runs/<run>/noise_eval_<split>.json` and `results/noise_<split>.md`.
 - `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
 - `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
-- `noise.py`: DRAFT noise catalogue, `build_noise(type, severity, seed)`, image-only;
+- `noise.py`: FROZEN noise catalogue (do not change), `build_noise(type, severity, seed)`, image-only;
   `noise_seed()` gives fixed per-image seeds.
 - `scripts/`: figure and check scripts, run from the root as `uv run python -m scripts.<name>`
-  (`make_noise_preview`, `compare_builtin_vs_custom`, `check_dark_severity`).
+  (`make_noise_preview`, `compare_builtin_vs_custom`, `check_dark_severity`,
+  `check_noise_contrast`).
 - `figures/`: all images (index in `figures/README.md`). `logs/`: training/eval logs
   (`eval_original_baseline.log` is the very first run, IoU 0.570).
 - `predict.py`: single-image visual demo (known issues, see CHANGELOG).
@@ -49,6 +54,7 @@ SegFormer not started. Next: confirm the draft noise catalogue, then noisy test 
 - Report results as mean +/- std over 3 seeds (seed noise is about +/-0.002 IoU).
 - Commit before training so `config.json` records a clean git commit.
 - Never overwrite a run folder; every experiment gets its own run name.
+- The noise catalogue in `noise.py` is frozen: never change its parameters.
 - Shadows and stains are custom OpenCV transforms (`SoftShadows`, `Stains`) because
   Albumentations' `RandomShadow` and `Spatter` were not realistic (see CHANGELOG section 10).
 - Noise previews and design choices use training images only, never test images.

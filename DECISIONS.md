@@ -193,7 +193,7 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   conditions at capture time; evaluating robustness to compression is left for future
   work.*
 - **Report section:** Methodology, noise design.
-- **Status:** Draft.
+- **Status:** Final. Frozen 14 Dec 2026 after validation calibration (DECISIONS E8); supervisor review of the preview grids requested the same day.
 
 ### E2. Custom transforms for shadows and stains
 - **Decision:** `SoftShadows` and `Stains`, written with OpenCV and plugged into
@@ -225,7 +225,7 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Limitations to state:** shapes are simplified (flat stains with no gloss or
   texture; polygonal shadows with no dappled tree shadows); no published parameters
   exist, so the algorithm and parameters are described and shown visually.
-- **Status:** Final (parameters Draft, see E5).
+- **Status:** Final.
 
 ### E3. Lighting split into dark and bright; gamma only
 - **Decision:** separate `dark` (gamma > 1) and `bright` (gamma < 1, the inverse)
@@ -249,7 +249,8 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Alternatives:** five levels, as in ImageNet-C (Hendrycks & Dietterich 2019).
 - **Reason:** follows the project proposal and keeps the number of test conditions
   manageable (6 types x 3 = 18).
-- **Status:** Draft (confirm; consider whether 5 levels are worth it).
+- **Status:** Final. Validation calibration (E8) gave a clear mild > medium > severe
+  ordering for every type, so 3 levels are enough.
 
 ### E5. Severity parameters
 | Type | Parameter | Mild | Medium | Severe |
@@ -284,8 +285,31 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   about one third of the clean value, yet cracks remain darker than the surrounding
   surface in 91% of training images (94% when clean), so the most severe level
   degrades visibility without removing the crack signal."
-- **Status:** dark confirmed; other parameters Draft (confirm with supervisor using the
-  preview grids).
+- **All types: crack-visibility check (14 Dec 2026).** `scripts/check_noise_contrast.py`,
+  same 190 training images, each noise applied with its fixed per-image seed.
+  CNR = contrast / std of the road around the crack (catches grain, which leaves the
+  mean contrast unchanged).
+
+  | Noise, severe level | Median contrast (clean 32.2) | CNR % of clean | Crack visible (contrast >= 5) |
+  |---|---|---|---|
+  | shadow | 21.7 | 67% | 92% |
+  | stain | 28.5 | 78% | 94% |
+  | grain | 31.7 | 85% | 94% |
+  | blur | 27.0 | 146% | 93% |
+  | dark | 15.8 | 67% | 91% |
+  | bright | 22.4 | 116% | 93% |
+
+  (clean: 94% visible). Finding: no type or level erases the crack (all >= 91%), so
+  every condition is a fair test. Limitation: these are region averages, so they test
+  whether the crack survives, not how hard it is to segment. They understate grain
+  (pixel noise averages out over the crack) and blur/bright (CNR rises because the
+  background texture is smoothed or compressed, while thin cracks and exact edges,
+  which strict pixel IoU depends on, are degraded). How hard each level is gets
+  measured by objective 2 itself.
+  Draft wording: "A crack-visibility check on 190 training images confirmed that no
+  noise type, even at the severe level, removes the crack: the crack remained darker
+  than the surrounding surface in at least 91% of images (94% clean)."
+- **Status:** Final. Frozen 14 Dec 2026 after validation calibration (DECISIONS E8); supervisor review of the preview grids requested the same day.
 
 ### E6. Masks are never changed by noise
 - **Decision:** all noise is image-only.
@@ -304,7 +328,44 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Reason:** saving would need about 20,000 lossless PNGs (several GB). On-the-fly
   generation is identical every time given the same library version, which is recorded
   in each run's config.
-- **Status:** Final (implementation pending).
+- **Status:** Final (implemented in `evaluate_noise.py`, 14 Dec 2026).
+
+### E8. Severity levels calibrated on validation, then frozen before the test
+- **Decision:** the noise sweep is run on the validation set first. Severity
+  parameters may be adjusted based on those results; the catalogue is then frozen
+  and the test sweep is run once.
+- **Alternatives:** (a) fix the levels from the preview grids alone and go straight to
+  test; (b) adjust levels after seeing test results.
+- **Reason:** the crack-visibility check (E5) confirms no level erases cracks, but it
+  cannot tell how hard each level is for a model (e.g. it rated severe grain mild,
+  yet a first validation check dropped IoU from 0.70 to 0.25). (b) would tune the
+  benchmark on the test set, breaking the rule that test is never used for tuning.
+  The same rule already applies to the threshold and best epoch (C section).
+- **Also fixed:** the decision threshold is the one each model chose on clean
+  validation; it is not re-tuned per noise condition, since a deployed model would
+  not know which corruption it faces.
+- **Report section:** Methodology, robustness evaluation.
+- **Draft wording:** "Severity levels were calibrated on the validation set and fixed
+  before any evaluation on the test set. Each model is evaluated at the threshold
+  selected on clean validation data; thresholds are not re-tuned under noise."
+- **Outcome (14 Dec 2026):** validation sweep, 3 baseline seeds, IoU mean (clean 0.696):
+
+  | Noise | Mild | Medium | Severe | Main failure |
+  |---|---|---|---|---|
+  | shadow | 0.686 | 0.604 | 0.374 | false positives (precision 0.44 at severe) |
+  | stain | 0.662 | 0.396 | 0.191 | false positives (precision 0.20) |
+  | grain | 0.636 | 0.457 | 0.202 | missed cracks (recall 0.21); large seed spread (+/-0.11 at medium) |
+  | blur | 0.695 | 0.687 | 0.655 | small effect |
+  | dark | 0.660 | 0.484 | 0.206 | false positives, then missed cracks |
+  | bright | 0.599 | 0.237 | 0.054 | missed cracks (recall 0.05) |
+
+  Every type is monotonic (mild > medium > severe) and no level is a no-op except
+  mild blur (within seed noise). No parameter was changed: levels are justified by
+  realism (preview grids) and fairness (E5 visibility check), not by how much they
+  hurt U-Net, since tuning them to U-Net would bias the later SegFormer comparison.
+  Severe bright nearly zeroes U-Net although the crack stays visible (E5), i.e. a
+  model weakness, not a destroyed signal. Full table: `results/noise_val.md`.
+- **Status:** Final. Catalogue frozen 14 Dec 2026.
 
 ---
 
@@ -335,5 +396,4 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Noisy training:** probability of applying noise (e.g. 50%), which severities, and
   whether to hold out noise types or the severe level to test generalisation to
   unseen noise.
-- **Confirm severity parameters** (E5; severe dark already confirmed) and the number
-  of levels (E4).
+- ~~Confirm severity parameters and number of levels~~ Done 14 Dec 2026 (E4, E5, E8).

@@ -1,0 +1,92 @@
+Device: mps | split: val | 19 conditions x 3 runs
+
+geom_imagenet_cosine_seed42
+  clean            IoU 0.6970  F1 0.8214  (15s)
+  shadow/mild      IoU 0.6902  F1 0.8167  (16s)
+  shadow/medium    IoU 0.6066  F1 0.7551  (16s)
+  shadow/severe    IoU 0.3701  F1 0.5402  (16s)
+  stain/mild       IoU 0.6684  F1 0.8012  (17s)
+  stain/medium     IoU 0.4029  F1 0.5744  (16s)
+  stain/severe     IoU 0.1935  F1 0.3243  (17s)
+  grain/mild       IoU 0.6520  F1 0.7893  (17s)
+  grain/medium     IoU 0.5328  F1 0.6952  (16s)
+  grain/severe     IoU 0.2542  F1 0.4054  (16s)
+  blur/mild        IoU 0.6942  F1 0.8195  (15s)
+  blur/medium      IoU 0.6852  F1 0.8132  (16s)
+  blur/severe      IoU 0.6472  F1 0.7858  (15s)
+  dark/mild        IoU 0.6616  F1 0.7963  (16s)
+  dark/medium      IoU 0.4446  F1 0.6156  (16s)
+  dark/severe      IoU 0.1875  F1 0.3158  (16s)
+  bright/mild      IoU 0.6157  F1 0.7622  (16s)
+  bright/medium    IoU 0.2568  F1 0.4087  (16s)
+  bright/severe    IoU 0.0560  F1 0.1060  (16s)
+
+geom_imagenet_cosine_seed1
+  clean            IoU 0.6935  F1 0.8190  (16s)
+  shadow/mild      IoU 0.6863  F1 0.8140  (16s)
+  shadow/medium    IoU 0.6265  F1 0.7704  (17s)
+  shadow/severe    IoU 0.4399  F1 0.6110  (18s)
+  stain/mild       IoU 0.6596  F1 0.7949  (17s)
+  stain/medium     IoU 0.3963  F1 0.5676  (17s)
+  stain/severe     IoU 0.1874  F1 0.3157  (20s)
+  grain/mild       IoU 0.5936  F1 0.7450  (21s)
+  grain/medium     IoU 0.3028  F1 0.4648  (20s)
+  grain/severe     IoU 0.0963  F1 0.1757  (19s)
+  blur/mild        IoU 0.6945  F1 0.8197  (19s)
+  blur/medium      IoU 0.6888  F1 0.8157  (19s)
+  blur/severe      IoU 0.6547  F1 0.7913  (18s)
+  dark/mild        IoU 0.6580  F1 0.7938  (18s)
+  dark/medium      IoU 0.5094  F1 0.6750  (19s)
+  dark/severe      IoU 0.2123  F1 0.3503  (18s)
+  bright/mild      IoU 0.5774  F1 0.7321  (18s)
+  bright/medium    IoU 0.2143  F1 0.3530  (18s)
+  bright/severe    IoU 0.0496  F1 0.0945  (18s)
+
+geom_imagenet_cosine_seed2
+  clean            IoU 0.6966  F1 0.8212  (17s)
+  shadow/mild      IoU 0.6824  F1 0.8112  (18s)
+  shadow/medium    IoU 0.5777  F1 0.7323  (18s)
+  shadow/severe    IoU 0.3129  F1 0.4767  (18s)
+  stain/mild       IoU 0.6576  F1 0.7934  (19s)
+  stain/medium     IoU 0.3900  F1 0.5612  (17s)
+  stain/severe     IoU 0.1927  F1 0.3231  (17s)
+  grain/mild       IoU 0.6636  F1 0.7978  (17s)
+  grain/medium     IoU 0.5362  F1 0.6980  (18s)
+  grain/severe     IoU 0.2563  F1 0.4080  (17s)
+  blur/mild        IoU 0.6956  F1 0.8205  (17s)
+  blur/medium      IoU 0.6876  F1 0.8149  (16s)
+  blur/severe      IoU 0.6627  F1 0.7971  (17s)
+  dark/mild        IoU 0.6614  F1 0.7962  (17s)
+  dark/medium      IoU 0.4964  F1 0.6635  (17s)
+  dark/severe      IoU 0.2169  F1 0.3565  (17s)
+  bright/mild      IoU 0.6053  F1 0.7541  (17s)
+  bright/medium    IoU 0.2392  F1 0.3860  (16s)
+  bright/severe    IoU 0.0551  F1 0.1044  (16s)
+
+# Noise degradation, U-Net baseline, val split
+
+3 runs: geom_imagenet_cosine_seed42, geom_imagenet_cosine_seed1, geom_imagenet_cosine_seed2. Threshold per run chosen on clean validation. Mean +/- std over runs.
+
+| Condition | IoU | Drop vs clean | F1 | Precision | Recall |
+|---|---|---|---|---|---|
+| clean | 0.6957 +/- 0.0015 | +0.0000 | 0.8206 | 0.8082 | 0.8333 |
+| shadow/mild | 0.6863 +/- 0.0032 | +0.0094 | 0.8140 | 0.7942 | 0.8347 |
+| shadow/medium | 0.6036 +/- 0.0200 | +0.0921 | 0.7526 | 0.6952 | 0.8209 |
+| shadow/severe | 0.3743 +/- 0.0519 | +0.3214 | 0.5426 | 0.4420 | 0.7116 |
+| stain/mild | 0.6619 +/- 0.0047 | +0.0338 | 0.7965 | 0.7639 | 0.8320 |
+| stain/medium | 0.3964 +/- 0.0053 | +0.2993 | 0.5677 | 0.4331 | 0.8238 |
+| stain/severe | 0.1912 +/- 0.0027 | +0.5045 | 0.3210 | 0.2014 | 0.7910 |
+| grain/mild | 0.6364 +/- 0.0306 | +0.0593 | 0.7774 | 0.8751 | 0.7009 |
+| grain/medium | 0.4572 +/- 0.1092 | +0.2385 | 0.6194 | 0.8920 | 0.4862 |
+| grain/severe | 0.2023 +/- 0.0749 | +0.4935 | 0.3297 | 0.9027 | 0.2081 |
+| blur/mild | 0.6948 +/- 0.0006 | +0.0009 | 0.8199 | 0.8129 | 0.8271 |
+| blur/medium | 0.6872 +/- 0.0015 | +0.0085 | 0.8146 | 0.7913 | 0.8394 |
+| blur/severe | 0.6549 +/- 0.0063 | +0.0409 | 0.7914 | 0.7566 | 0.8296 |
+| dark/mild | 0.6604 +/- 0.0016 | +0.0354 | 0.7954 | 0.7320 | 0.8709 |
+| dark/medium | 0.4835 +/- 0.0280 | +0.2122 | 0.6513 | 0.5258 | 0.8606 |
+| dark/severe | 0.2056 +/- 0.0129 | +0.4901 | 0.3409 | 0.2511 | 0.5629 |
+| bright/mild | 0.5994 +/- 0.0162 | +0.0963 | 0.7494 | 0.8534 | 0.6683 |
+| bright/medium | 0.2368 +/- 0.0174 | +0.4589 | 0.3826 | 0.8842 | 0.2443 |
+| bright/severe | 0.0535 +/- 0.0028 | +0.6422 | 0.1016 | 0.9162 | 0.0538 |
+
+Saved results/noise_val.md and .csv

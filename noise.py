@@ -4,8 +4,9 @@ Every noise is IMAGE-ONLY: the crack mask is never changed, because noise does
 not move the cracks. Each type has three fixed severity levels whose parameters
 are written down here (they become the methodology table in the report).
 
-DRAFT parameters: review them with the preview grid (scripts/make_noise_preview.py)
-before fixing them for experiments.
+FROZEN 14 Dec 2026 (DECISIONS E5, E8): do not change these parameters. Every
+noisy result (both models, all objectives) uses them; changing them would
+invalidate the test results already produced.
 
 Usage:
     t = build_noise("shadow", "medium", seed=noise_seed(idx, "shadow", "medium"))
