@@ -13,9 +13,10 @@ Objectives, each for BOTH U-Net and SegFormer:
 3. Robust training: train noisy, test noisy
 Plus (added): train noisy, test clean, to separate robustness from general regularisation.
 
-Status: only U-Net objective 1 is done (test IoU 0.588 +/- 0.002, 3 seeds).
+Status: U-Net objectives 1 and 2 done. Clean test IoU 0.588 +/- 0.002 (3 seeds); under
+severe noise 0.08 (bright) to 0.53 (blur), see `results/noise_test.md`.
 Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibration.
-SegFormer not started. Next: U-Net noisy test sweep (objective 2), then SegFormer
+SegFormer not started. Next: SegFormer (decide size and recipe), then noisy training
 (see CHANGELOG "Next steps").
 
 ## Code layout

@@ -319,6 +319,33 @@ bright 0.054. All types monotonic in severity. Shadows/stains/dark mainly cause 
 positives; grain/bright mainly cause missed cracks. No parameters changed; catalogue
 frozen. Full table: `results/noise_val.md`; reasoning: DECISIONS E8.
 
+### Objective 2, U-Net: noise degradation on the test set (14 Dec 2026)
+Run once with the frozen catalogue (`uv run evaluate_noise.py --split test`,
+`logs/noise_eval_test.log`). 3 baseline seeds, each at its clean-val threshold.
+Test IoU, mean +/- std over seeds; % = share of clean IoU kept.
+
+| Noise | Mild | Medium | Severe |
+|---|---|---|---|
+| clean | 0.588 +/- 0.002 | | |
+| blur | 0.586 +/- 0.002 (100%) | 0.579 +/- 0.003 (98%) | 0.532 +/- 0.002 (91%) |
+| shadow | 0.578 +/- 0.001 (98%) | 0.522 +/- 0.006 (89%) | 0.364 +/- 0.031 (62%) |
+| grain | 0.507 +/- 0.036 (86%) | 0.383 +/- 0.063 (65%) | 0.217 +/- 0.068 (37%) |
+| dark | 0.533 +/- 0.005 (91%) | 0.368 +/- 0.011 (63%) | 0.177 +/- 0.008 (30%) |
+| stain | 0.564 +/- 0.001 (96%) | 0.356 +/- 0.007 (61%) | 0.171 +/- 0.003 (29%) |
+| bright | 0.528 +/- 0.005 (90%) | 0.291 +/- 0.014 (50%) | 0.081 +/- 0.005 (14%) |
+
+- Clean test IoU reproduces the baseline exactly (0.5876), so the noisy pipeline adds
+  nothing when noise is off.
+- Same pattern as validation: same ranking of noise types (only grain and dark swap
+  at severe, within their spread) and every type monotonic in severity.
+- Two failure modes: shadow, stain, dark cause false positives (recall stays
+  0.66-0.83, precision falls to 0.18-0.44 at severe); grain and bright cause missed
+  cracks (precision stays 0.78-0.86, recall falls to 0.08-0.23 at severe).
+- Grain robustness varies strongly between seeds (seed 1: 0.121 at severe vs 0.262
+  and 0.267), while clean IoU varies by only 0.002: identical clean performance does
+  not imply identical robustness.
+- Full table with F1/precision/recall: `results/noise_test.md`.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -382,8 +409,8 @@ whether to hold out any types or severities.
 1. ~~Run seeds 1 and 2 of the baseline~~ Done 10 Dec 2026: test IoU 0.588 +/- 0.002.
 2. ~~Commit the run records and logs~~ Done. Full aug/schedule ablation done 10 Dec 2026 (see Results).
 3. ~~Confirm the noise catalogue; build the noisy evaluation~~ Done 14 Dec 2026:
-   calibrated on validation and frozen (DECISIONS E8). **Next:** run the test sweep
-   once: `uv run evaluate_noise.py --split test`.
+   calibrated on validation and frozen (DECISIONS E8). Test sweep done 14 Dec 2026
+   (objective 2 for U-Net, see Results).
 4. Implement SegFormer (similar size, e.g. MiT-B2) with the same geometric pipeline.
    Decide and document: same training recipe for both models, or each model's standard recipe.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
