@@ -113,7 +113,7 @@ def summarise(all_results, split, conds, tag):
         for metric in METRICS:
             values = [r[key][metric] for r in all_results.values()]
             row[f"{metric}_mean"] = float(np.mean(values))
-            row[f"{metric}_std"] = float(np.std(values))
+            row[f"{metric}_std"] = float(np.std(values, ddof=1))  # sample std, as in the baseline tables
         row["iou_drop"] = clean_iou - row["iou_mean"]
         rows.append(row)
 

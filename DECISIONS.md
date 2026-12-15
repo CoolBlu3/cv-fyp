@@ -105,7 +105,11 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   reported for corrupted street scenes in the SegFormer paper (Xie et al. 2021).
 - **Outcome, clean (15 Dec 2026):** first half not supported. SegFormer test IoU
   0.593 +/- 0.002 vs U-Net 0.588 +/- 0.002 (3 seeds each), a small but consistent
-  gain. The robustness half is tested in objective 2.
+  gain.
+- **Outcome, noise (15 Dec 2026):** second half supported for 4 of 6 noise types. At
+  severe noise SegFormer keeps 67-91% of its clean IoU on grain, bright and dark
+  (U-Net 14-37%) and 71% on shadow (U-Net 62%); stains hurt both equally (28-29%).
+  See CHANGELOG, Objective 2 SegFormer vs U-Net.
 - **Report section:** Methodology, models.
 - **Draft wording:** *The transformer model is SegFormer with a MiT-B2 encoder
   (24.7M parameters), chosen to match the U-Net's 24.4M parameters so that the

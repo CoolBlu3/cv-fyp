@@ -222,6 +222,11 @@ Latest update: 13 Dec 2026
     runs, drop vs clean).
 - Check: clean validation IoU for seed 42 = 0.6970, identical to `evaluate.py`.
 
+- 15 Dec 2026: the noise tables now use the sample standard deviation (`ddof=1`),
+  the same as the baseline tables; they had used the population std, which is about
+  18% smaller with 3 seeds. Means unchanged. All noise tables were rebuilt from the
+  saved `noise_eval_*.json` files without re-running any model.
+
 ### 13. SegFormer (`models.py`, new, 14 Dec 2026)
 - `models.py`: `build_model("unet" | "segformer")`. U-Net ResNet34 (24.4M parameters)
   or SegFormer MiT-B2 (24.7M), both ImageNet-pretrained, same input normalisation.
@@ -352,12 +357,12 @@ Test IoU, mean +/- std over seeds; % = share of clean IoU kept.
 | Noise | Mild | Medium | Severe |
 |---|---|---|---|
 | clean | 0.588 +/- 0.002 | | |
-| blur | 0.586 +/- 0.002 (100%) | 0.579 +/- 0.003 (98%) | 0.532 +/- 0.002 (91%) |
-| shadow | 0.578 +/- 0.001 (98%) | 0.522 +/- 0.006 (89%) | 0.364 +/- 0.031 (62%) |
-| grain | 0.507 +/- 0.036 (86%) | 0.383 +/- 0.063 (65%) | 0.217 +/- 0.068 (37%) |
-| dark | 0.533 +/- 0.005 (91%) | 0.368 +/- 0.011 (63%) | 0.177 +/- 0.008 (30%) |
-| stain | 0.564 +/- 0.001 (96%) | 0.356 +/- 0.007 (61%) | 0.171 +/- 0.003 (29%) |
-| bright | 0.528 +/- 0.005 (90%) | 0.291 +/- 0.014 (50%) | 0.081 +/- 0.005 (14%) |
+| blur | 0.586 +/- 0.003 (100%) | 0.579 +/- 0.003 (98%) | 0.532 +/- 0.002 (91%) |
+| shadow | 0.578 +/- 0.002 (98%) | 0.522 +/- 0.008 (89%) | 0.364 +/- 0.038 (62%) |
+| grain | 0.507 +/- 0.044 (86%) | 0.383 +/- 0.077 (65%) | 0.217 +/- 0.083 (37%) |
+| dark | 0.533 +/- 0.006 (91%) | 0.368 +/- 0.013 (63%) | 0.177 +/- 0.009 (30%) |
+| stain | 0.564 +/- 0.002 (96%) | 0.356 +/- 0.008 (61%) | 0.171 +/- 0.003 (29%) |
+| bright | 0.528 +/- 0.007 (90%) | 0.291 +/- 0.018 (50%) | 0.081 +/- 0.006 (14%) |
 
 - Clean test IoU reproduces the baseline exactly (0.5876), so the noisy pipeline adds
   nothing when noise is off.
@@ -400,6 +405,47 @@ Comparison with U-Net (official baseline above), test, mean +/- std over 3 seeds
 - SegFormer learns faster early (val IoU 0.65 at epoch 2 vs U-Net 0.41) but needs
   about twice the training time on MPS (batch 16 x 2 and attention cost).
 - All three seeds chose threshold 0.5; test IoU varies by under 0.011 across 0.3-0.7.
+
+### Objective 2, SegFormer vs U-Net: noise degradation on the test set (15 Dec 2026)
+Same frozen catalogue, same seeded noise per image, each run at its clean-val threshold
+(`logs/noise_eval_test_segformer.log`, `results/noise_test_segformer.md`). Test IoU,
+mean +/- std over 3 seeds; % = share of the model's own clean IoU kept.
+
+| Noise | U-Net severe | SegFormer mild | SegFormer medium | SegFormer severe |
+|---|---|---|---|---|
+| clean | 0.588 +/- 0.002 | 0.593 +/- 0.002 | | |
+| blur | 0.532 +/- 0.002 (91%) | 0.591 +/- 0.002 (100%) | 0.579 +/- 0.007 (98%) | 0.552 +/- 0.009 (93%) |
+| grain | 0.217 +/- 0.083 (37%) | 0.584 +/- 0.003 (99%) | 0.571 +/- 0.004 (96%) | **0.537 +/- 0.010 (91%)** |
+| shadow | 0.364 +/- 0.038 (62%) | 0.577 +/- 0.004 (97%) | 0.513 +/- 0.013 (87%) | 0.419 +/- 0.005 (71%) |
+| bright | 0.081 +/- 0.006 (14%) | 0.567 +/- 0.000 (96%) | 0.488 +/- 0.007 (82%) | **0.402 +/- 0.014 (68%)** |
+| dark | 0.177 +/- 0.009 (30%) | 0.561 +/- 0.006 (95%) | 0.482 +/- 0.021 (81%) | **0.395 +/- 0.017 (67%)** |
+| stain | 0.171 +/- 0.003 (29%) | 0.567 +/- 0.003 (96%) | 0.353 +/- 0.007 (60%) | 0.167 +/- 0.004 (28%) |
+
+Severe level, IoU kept (% of clean): U-Net vs SegFormer.
+
+| | blur | grain | shadow | bright | dark | stain |
+|---|---|---|---|---|---|---|
+| U-Net | 91% | 37% | 62% | 14% | 30% | 29% |
+| SegFormer | 93% | 91% | 71% | 68% | 67% | 28% |
+
+- **SegFormer is much more robust to 4 of the 6 noise types**, far beyond seed noise:
+  grain (0.54 vs 0.22 at severe), bright (0.40 vs 0.08), dark (0.39 vs 0.18) and,
+  less strongly, shadow (0.42 vs 0.36). Blur is similar for both (small gain).
+- **Stains hurt both models equally** (0.17 at severe for both, same precision collapse
+  to about 0.18 with recall unchanged): both mistake stains for cracks. Likely
+  explanation, not yet checked on prediction images: a dark stain edge looks locally
+  like crack material, so wider context does not help.
+- SegFormer is also **far more consistent between seeds** under noise: severe grain
+  std 0.010 vs 0.083 for U-Net (per seed 0.541 / 0.545 / 0.525).
+- Failure modes: U-Net's missed-crack failure under grain and bright largely
+  disappears for SegFormer (severe grain recall 0.69 vs 0.23). Bright still lowers
+  SegFormer's recall (0.44 at severe) but much less. False positives under shadow and
+  dark are reduced; under stain they are unchanged.
+- Possible explanations to discuss (not tested): SegFormer's overlapping patch
+  embedding and 1/4-resolution output average over neighbouring pixels, which suppresses
+  pixel-level grain; self-attention uses image-wide context, which may help when the
+  global brightness changes. These are hypotheses for the report's discussion only.
+- This supports the robustness half of the B5 hypothesis (see DECISIONS B5).
 
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
@@ -468,7 +514,9 @@ whether to hold out any types or severities.
    (objective 2 for U-Net, see Results).
 4. ~~Implement SegFormer~~ Done 14 Dec 2026 (MiT-B2, AdamW recipe, effective batch 32).
    Trained 15 Dec 2026: test IoU 0.593 +/- 0.002 (objective 1, see Results).
-   **Next:** SegFormer noise sweep on the test set (objective 2).
+   Noise sweep done 15 Dec 2026 (objective 2, see Results): SegFormer far more robust
+   to grain, bright, dark; equal on stains.
+   **Next:** decide the noisy-training settings (DECISIONS "Pending"), then objective 3.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

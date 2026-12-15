@@ -1,0 +1,95 @@
+Device: mps | split: test | 19 conditions x 3 runs
+
+segformer_geom_imagenet_cosine_seed42
+  model: segformer, threshold from clean val: 0.5
+  clean            IoU 0.5931  F1 0.7446  (44s)
+  shadow/mild      IoU 0.5735  F1 0.7290  (45s)
+  shadow/medium    IoU 0.4984  F1 0.6652  (45s)
+  shadow/severe    IoU 0.4216  F1 0.5931  (49s)
+  stain/mild       IoU 0.5666  F1 0.7234  (61s)
+  stain/medium     IoU 0.3476  F1 0.5159  (75s)
+  stain/severe     IoU 0.1625  F1 0.2795  (67s)
+  grain/mild       IoU 0.5837  F1 0.7371  (60s)
+  grain/medium     IoU 0.5698  F1 0.7259  (57s)
+  grain/severe     IoU 0.5405  F1 0.7017  (54s)
+  blur/mild        IoU 0.5935  F1 0.7449  (52s)
+  blur/medium      IoU 0.5843  F1 0.7376  (50s)
+  blur/severe      IoU 0.5613  F1 0.7190  (50s)
+  dark/mild        IoU 0.5670  F1 0.7236  (49s)
+  dark/medium      IoU 0.5056  F1 0.6717  (49s)
+  dark/severe      IoU 0.4131  F1 0.5847  (49s)
+  bright/mild      IoU 0.5669  F1 0.7236  (49s)
+  bright/medium    IoU 0.4964  F1 0.6634  (50s)
+  bright/severe    IoU 0.4173  F1 0.5889  (50s)
+
+segformer_geom_imagenet_cosine_seed1
+  model: segformer, threshold from clean val: 0.5
+  clean            IoU 0.5945  F1 0.7457  (50s)
+  shadow/mild      IoU 0.5808  F1 0.7348  (51s)
+  shadow/medium    IoU 0.5208  F1 0.6849  (52s)
+  shadow/severe    IoU 0.4129  F1 0.5845  (52s)
+  stain/mild       IoU 0.5707  F1 0.7267  (52s)
+  stain/medium     IoU 0.3612  F1 0.5307  (52s)
+  stain/severe     IoU 0.1699  F1 0.2904  (52s)
+  grain/mild       IoU 0.5875  F1 0.7401  (52s)
+  grain/medium     IoU 0.5761  F1 0.7311  (52s)
+  grain/severe     IoU 0.5452  F1 0.7056  (53s)
+  blur/mild        IoU 0.5914  F1 0.7432  (52s)
+  blur/medium      IoU 0.5810  F1 0.7350  (52s)
+  blur/severe      IoU 0.5532  F1 0.7124  (52s)
+  dark/mild        IoU 0.5603  F1 0.7182  (51s)
+  dark/medium      IoU 0.4732  F1 0.6424  (51s)
+  dark/severe      IoU 0.3923  F1 0.5635  (52s)
+  bright/mild      IoU 0.5674  F1 0.7240  (52s)
+  bright/medium    IoU 0.4860  F1 0.6541  (53s)
+  bright/severe    IoU 0.3974  F1 0.5688  (52s)
+
+segformer_geom_imagenet_cosine_seed2
+  model: segformer, threshold from clean val: 0.5
+  clean            IoU 0.5911  F1 0.7430  (52s)
+  shadow/mild      IoU 0.5780  F1 0.7325  (53s)
+  shadow/medium    IoU 0.5196  F1 0.6839  (53s)
+  shadow/severe    IoU 0.4228  F1 0.5943  (53s)
+  stain/mild       IoU 0.5644  F1 0.7215  (53s)
+  stain/medium     IoU 0.3504  F1 0.5190  (54s)
+  stain/severe     IoU 0.1676  F1 0.2871  (54s)
+  grain/mild       IoU 0.5817  F1 0.7355  (57s)
+  grain/medium     IoU 0.5680  F1 0.7245  (59s)
+  grain/severe     IoU 0.5252  F1 0.6887  (59s)
+  blur/mild        IoU 0.5891  F1 0.7414  (59s)
+  blur/medium      IoU 0.5711  F1 0.7270  (58s)
+  blur/severe      IoU 0.5428  F1 0.7037  (57s)
+  dark/mild        IoU 0.5555  F1 0.7143  (56s)
+  dark/medium      IoU 0.4659  F1 0.6357  (55s)
+  dark/severe      IoU 0.3789  F1 0.5496  (54s)
+  bright/mild      IoU 0.5675  F1 0.7241  (53s)
+  bright/medium    IoU 0.4829  F1 0.6513  (52s)
+  bright/severe    IoU 0.3909  F1 0.5621  (52s)
+
+# Noise degradation: segformer, test split
+
+3 runs: segformer_geom_imagenet_cosine_seed42, segformer_geom_imagenet_cosine_seed1, segformer_geom_imagenet_cosine_seed2. Threshold per run chosen on clean validation. Mean +/- std over runs.
+
+| Condition | IoU | Drop vs clean | F1 | Precision | Recall |
+|---|---|---|---|---|---|
+| clean | 0.5929 +/- 0.0014 | +0.0000 | 0.7444 | 0.7185 | 0.7724 |
+| shadow/mild | 0.5774 +/- 0.0030 | +0.0155 | 0.7321 | 0.7084 | 0.7576 |
+| shadow/medium | 0.5129 +/- 0.0103 | +0.0800 | 0.6780 | 0.6201 | 0.7479 |
+| shadow/severe | 0.4191 +/- 0.0044 | +0.1738 | 0.5906 | 0.4928 | 0.7375 |
+| stain/mild | 0.5672 +/- 0.0026 | +0.0257 | 0.7239 | 0.6827 | 0.7704 |
+| stain/medium | 0.3531 +/- 0.0059 | +0.2398 | 0.5219 | 0.3963 | 0.7639 |
+| stain/severe | 0.1667 +/- 0.0031 | +0.4263 | 0.2857 | 0.1754 | 0.7705 |
+| grain/mild | 0.5843 +/- 0.0024 | +0.0086 | 0.7376 | 0.7259 | 0.7497 |
+| grain/medium | 0.5713 +/- 0.0035 | +0.0216 | 0.7272 | 0.7201 | 0.7343 |
+| grain/severe | 0.5369 +/- 0.0086 | +0.0560 | 0.6987 | 0.7128 | 0.6858 |
+| blur/mild | 0.5913 +/- 0.0018 | +0.0016 | 0.7432 | 0.7158 | 0.7728 |
+| blur/medium | 0.5788 +/- 0.0056 | +0.0141 | 0.7332 | 0.7005 | 0.7692 |
+| blur/severe | 0.5524 +/- 0.0075 | +0.0405 | 0.7117 | 0.6618 | 0.7698 |
+| dark/mild | 0.5609 +/- 0.0047 | +0.0320 | 0.7187 | 0.6391 | 0.8213 |
+| dark/medium | 0.4816 +/- 0.0173 | +0.1113 | 0.6499 | 0.5391 | 0.8253 |
+| dark/severe | 0.3948 +/- 0.0141 | +0.1981 | 0.5659 | 0.4743 | 0.7308 |
+| bright/mild | 0.5673 +/- 0.0003 | +0.0256 | 0.7239 | 0.7567 | 0.6939 |
+| bright/medium | 0.4885 +/- 0.0057 | +0.1045 | 0.6563 | 0.7862 | 0.5633 |
+| bright/severe | 0.4019 +/- 0.0112 | +0.1911 | 0.5732 | 0.8069 | 0.4446 |
+
+Saved results/noise_test_segformer.md and .csv
