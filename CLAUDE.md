@@ -16,9 +16,9 @@ Plus (added): train noisy, test clean, to separate robustness from general regul
 Status: U-Net objectives 1 and 2 done. Clean test IoU 0.588 +/- 0.002 (3 seeds); under
 severe noise 0.08 (bright) to 0.53 (blur), see `results/noise_test_unet.md`.
 Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibration.
-SegFormer implemented (MiT-B2, AdamW, batch 16 x 2), not yet trained. Next: SegFormer
-3 seeds + evaluation + noise sweep, then noisy training
-(see CHANGELOG "Next steps").
+SegFormer (MiT-B2, AdamW, batch 16 x 2) objective 1 done: clean test IoU
+0.593 +/- 0.002 (3 seeds), slightly above U-Net. Next: SegFormer noise sweep
+(objective 2), then noisy training (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

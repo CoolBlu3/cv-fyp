@@ -1,0 +1,23 @@
+Using device: mps
+Weights: runs/segformer_geom_imagenet_cosine_seed42/best_model.pth (segformer)
+
+Validation (348 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.6961 |  0.8208 |  0.7809 |  0.8651
+ 0.40 |  0.6991 |  0.8229 |  0.7977 |  0.8498
+ 0.50 |  0.6997 |  0.8233 |  0.8124 |  0.8344
+ 0.60 |  0.6981 |  0.8222 |  0.8268 |  0.8177
+ 0.70 |  0.6937 |  0.8191 |  0.8419 |  0.7976
+
+Best threshold on validation (by IoU): 0.5
+
+Test (1124 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.5933 |  0.7447 |  0.6923 |  0.8057
+ 0.40 |  0.5943 |  0.7455 |  0.7096 |  0.7853
+ 0.50 |  0.5931 |  0.7446 |  0.7250 |  0.7653
+ 0.60 |  0.5898 |  0.7420 |  0.7402 |  0.7438
+ 0.70 |  0.5836 |  0.7370 |  0.7565 |  0.7185
+
+FINAL TEST RESULT @ threshold 0.5: IoU 0.5931 | F1 0.7446 | Precision 0.7250 | Recall 0.7653
+Saved runs/segformer_geom_imagenet_cosine_seed42/eval_results.json

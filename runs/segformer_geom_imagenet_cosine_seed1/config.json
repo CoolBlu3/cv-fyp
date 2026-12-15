@@ -1,0 +1,25 @@
+{
+  "model": "segformer",
+  "run_name": "segformer_geom_imagenet_cosine_seed1",
+  "aug": "geom",
+  "encoder_weights": "imagenet",
+  "seed": 1,
+  "epochs": 30,
+  "lr": 6e-05,
+  "warmup_epochs": 1,
+  "scheduler": "cosine",
+  "batch_size": 16,
+  "accum_steps": 2,
+  "val_interval": 2,
+  "optimizer": "adamw",
+  "weight_decay": 0.01,
+  "effective_batch_size": 32,
+  "started": "2026-12-15T15:33:29",
+  "git_commit": "5f27eb7",
+  "versions": {
+    "torch": "2.13.0",
+    "albumentations": "2.0.8",
+    "segmentation_models_pytorch": "0.5.0"
+  },
+  "device": "mps"
+}

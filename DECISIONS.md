@@ -103,6 +103,9 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   through skip connections. Cracks are often 1-3 px wide, so SegFormer may score lower
   on clean images under strict pixel IoU, but may degrade less under noise, as
   reported for corrupted street scenes in the SegFormer paper (Xie et al. 2021).
+- **Outcome, clean (15 Dec 2026):** first half not supported. SegFormer test IoU
+  0.593 +/- 0.002 vs U-Net 0.588 +/- 0.002 (3 seeds each), a small but consistent
+  gain. The robustness half is tested in objective 2.
 - **Report section:** Methodology, models.
 - **Draft wording:** *The transformer model is SegFormer with a MiT-B2 encoder
   (24.7M parameters), chosen to match the U-Net's 24.4M parameters so that the

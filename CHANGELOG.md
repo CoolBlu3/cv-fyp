@@ -371,6 +371,36 @@ Test IoU, mean +/- std over seeds; % = share of clean IoU kept.
   not imply identical robustness.
 - Full table with F1/precision/recall: `results/noise_test_unet.md`.
 
+### Objective 1, SegFormer: clean baseline (15 Dec 2026, 3 seeds, commit `5f27eb7`)
+SegFormer MiT-B2, same data/augmentation/loss/schedule as U-Net, AdamW recipe (B6),
+batch 16 x 2 (B8). Logs: `logs/train_segformer_seed*.log`, `logs/eval_segformer_seed*.log`.
+
+| Seed | Best epoch | Val IoU | Threshold (chosen on val) | Test IoU | Test F1 | Test P | Test R |
+|---|---|---|---|---|---|---|---|
+| 42 | 22 | 0.6997 | 0.5 | 0.5931 | 0.7446 | 0.7250 | 0.7653 |
+| 1 | 28 | 0.6974 | 0.5 | 0.5945 | 0.7457 | 0.7172 | 0.7766 |
+| 2 | 30 | 0.7004 | 0.5 | 0.5911 | 0.7430 | 0.7132 | 0.7753 |
+| **Mean +/- std** | | 0.6991 +/- 0.0016 | | **0.5929 +/- 0.0017** | **0.7444 +/- 0.0014** | 0.7185 +/- 0.0060 | 0.7724 +/- 0.0062 |
+
+Comparison with U-Net (official baseline above), test, mean +/- std over 3 seeds:
+
+| Model | Params | Test IoU | Test F1 | Test P | Test R | Minutes per run |
+|---|---|---|---|---|---|---|
+| U-Net ResNet34 | 24.4M | 0.5876 +/- 0.0019 | 0.7402 +/- 0.0015 | 0.7150 +/- 0.0039 | 0.7673 +/- 0.0014 | 54-58 |
+| SegFormer MiT-B2 | 24.7M | **0.5929 +/- 0.0017** | **0.7444 +/- 0.0014** | 0.7185 +/- 0.0060 | 0.7724 +/- 0.0062 | 115-119 |
+
+- SegFormer is slightly better on clean data: +0.005 IoU, about 3 seed standard
+  deviations. Small but consistent: the worst SegFormer seed (0.5911) beats the best
+  U-Net seed (0.5891). With only 3 seeds per model, report it as "small but consistent",
+  not as a large effect.
+- The B5 hypothesis that SegFormer's 1/4-resolution output would cost clean accuracy
+  on thin cracks is **not supported**.
+- The gain comes from both precision and recall; the val-to-test gap is the same as
+  U-Net's (0.106 vs 0.108), so SegFormer does not close the appearance gap either.
+- SegFormer learns faster early (val IoU 0.65 at epoch 2 vs U-Net 0.41) but needs
+  about twice the training time on MPS (batch 16 x 2 and attention cost).
+- All three seeds chose threshold 0.5; test IoU varies by under 0.011 across 0.3-0.7.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -437,7 +467,8 @@ whether to hold out any types or severities.
    calibrated on validation and frozen (DECISIONS E8). Test sweep done 14 Dec 2026
    (objective 2 for U-Net, see Results).
 4. ~~Implement SegFormer~~ Done 14 Dec 2026 (MiT-B2, AdamW recipe, effective batch 32).
-   **Next:** train 3 seeds (42, 1, 2), evaluate, then the noise sweep (objectives 1-2).
+   Trained 15 Dec 2026: test IoU 0.593 +/- 0.002 (objective 1, see Results).
+   **Next:** SegFormer noise sweep on the test set (objective 2).
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.
