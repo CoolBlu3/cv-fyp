@@ -91,6 +91,77 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   so 30 epochs is enough.
 - **Status:** Final.
 
+### B5. SegFormer with an ImageNet-pretrained MiT-B2 encoder as the transformer
+- **Decision:** `smp.Segformer`, encoder `mit_b2`, ImageNet weights (`models.py`).
+- **Alternatives:** MiT-B1 (13.7M parameters), MiT-B3 (44.6M).
+- **Reason:** B2 has almost exactly the same size as the U-Net (24.7M vs 24.4M
+  parameters, measured in smp 0.5.0), so a difference between the models cannot be
+  put down to capacity. Both encoders are ImageNet-pretrained and take the same
+  ImageNet-normalised input, so the data pipeline is identical.
+- **Hypothesis (written before any SegFormer result, 14 Dec 2026):** SegFormer
+  predicts at 1/4 resolution and upsamples, while U-Net keeps full-resolution detail
+  through skip connections. Cracks are often 1-3 px wide, so SegFormer may score lower
+  on clean images under strict pixel IoU, but may degrade less under noise, as
+  reported for corrupted street scenes in the SegFormer paper (Xie et al. 2021).
+- **Report section:** Methodology, models.
+- **Draft wording:** *The transformer model is SegFormer with a MiT-B2 encoder
+  (24.7M parameters), chosen to match the U-Net's 24.4M parameters so that the
+  comparison is not confounded by model capacity. Both encoders are pretrained on
+  ImageNet.*
+- **Status:** Final (user decision, 14 Dec 2026).
+
+### B6. Shared recipe, model-specific optimiser
+- **Decision:** SegFormer uses everything from B4 (data, geometric augmentation,
+  Dice+BCE loss, 30 epochs, cosine decay to 1e-6, 512x512, selection on validation)
+  except the optimiser: AdamW, lr 6e-5, weight decay 0.01, 1 epoch of linear warm-up
+  (per batch), as in the SegFormer paper. U-Net keeps Adam 2e-4, wd 1e-4, no warm-up.
+  Defined in `models.RECIPES`. SegFormer's built-in drop path (stochastic depth, 0.1)
+  is kept as part of its standard design.
+- **Alternatives:** (a) identical optimiser for both (Adam 2e-4); (b) SegFormer's full
+  original recipe (also polynomial decay, 160k iterations, different augmentation).
+- **Reason:** (a) looks fairer but transformers are known to train poorly with
+  CNN-style learning rates, so SegFormer could lose because of a setting tuned for CNNs.
+  (b) would change several things at once. Keeping everything but the optimiser
+  shared means each model is trained as intended while the comparison stays
+  controlled.
+- **Report section:** Methodology, training setup.
+- **Draft wording:** *Both models share the same data pipeline, loss, schedule length
+  and model-selection rules; each uses the optimiser settings recommended for its
+  architecture (Adam for U-Net; AdamW with warm-up for SegFormer, following Xie et al.
+  2021).*
+- **Status:** Final (user decision, 14 Dec 2026). Batch size: see B8.
+
+### B7. Workaround for an Apple-GPU (MPS) bug in SegFormer training
+- **Decision:** in `models.py`, the SegFormer decoder's fuse BatchNorm gets contiguous
+  inputs and gradients.
+- **Reason:** on MPS, its backward pass crashes ("view size is not compatible with
+  input tensor's size and stride"); on CPU it works. The fix changes memory layout
+  only: gradients with and without it agree to ~4e-7 on CPU, and MPS matches CPU to
+  ~8e-7 (checked 14 Dec 2026, torch 2.13, drop path disabled for the comparison).
+- **Report section:** Implementation (one sentence, or appendix).
+- **Status:** Final.
+
+### B8. SegFormer: batch 16 with gradient accumulation over 2 steps (effective 32)
+- **Decision:** SegFormer processes 2 batches of 16 and then makes one weight update
+  (`--batch-size 16 --accum-steps 2`, its default in `models.RECIPES`). U-Net keeps
+  batch 32, 1 step.
+- **Alternatives:** (a) batch 32 directly; (b) plain batch 16.
+- **Reason:** (a) needs about 35 GB of GPU memory on the training Mac (39 GB total);
+  it swaps and runs about 80x slower (about 43 h per run). Batch 16 uses 19 GB.
+  (b) would give SegFormer twice as many weight updates per epoch as U-Net, one more
+  difference between the models. Accumulation keeps the effective batch (32), the
+  number of updates per epoch (60) and the learning-rate schedule identical.
+- **Limitation:** not exactly identical to batch 32: the Dice loss and the decoder's
+  BatchNorm statistics are computed per batch of 16.
+- **Evidence:** 2-epoch smoke test (14 Dec 2026): about 3.2 min per epoch (about 1 h 50
+  min per 30-epoch run), validation IoU 0.63 after 2 epochs; config records
+  batch 16 x 2 = 32.
+- **Report section:** Methodology, training setup.
+- **Draft wording:** *Because of GPU memory limits, SegFormer was trained with batches
+  of 16 and gradient accumulation over two steps, giving the same effective batch size
+  (32) and number of parameter updates as the U-Net.*
+- **Status:** Final (user decision, 14 Dec 2026).
+
 ---
 
 ## C. Evaluation
@@ -364,7 +435,7 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   realism (preview grids) and fairness (E5 visibility check), not by how much they
   hurt U-Net, since tuning them to U-Net would bias the later SegFormer comparison.
   Severe bright nearly zeroes U-Net although the crack stays visible (E5), i.e. a
-  model weakness, not a destroyed signal. Full table: `results/noise_val.md`.
+  model weakness, not a destroyed signal. Full table: `results/noise_val_unet.md`.
 - **Status:** Final. Catalogue frozen 14 Dec 2026.
 
 ---
@@ -390,9 +461,8 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 ---
 
 ## Pending decisions
-- **SegFormer recipe:** same training recipe as U-Net, or SegFormer's standard recipe
-  (AdamW, lr about 6e-5, polynomial decay)? Either is defensible if stated.
-- **SegFormer size:** MiT-B2 (about 27M parameters) to match U-Net-ResNet34 (about 24M).
+- ~~SegFormer recipe and size~~ Done 14 Dec 2026 (B5, B6).
+- ~~SegFormer batch size~~ Done 14 Dec 2026 (B8).
 - **Noisy training:** probability of applying noise (e.g. 50%), which severities, and
   whether to hold out noise types or the severe level to test generalisation to
   unseen noise.

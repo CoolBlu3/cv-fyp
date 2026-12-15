@@ -12,6 +12,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 from augmentations import AUG_CHOICES, build_transform
+from models import MODEL_CHOICES, RECIPES, build_model, build_optimizer
 from noise import build_noise, noise_seed
 from utils import (
     append_metrics,
@@ -52,7 +53,8 @@ class CrackDataset(Dataset):
         self.noise_type = noise_type
         self.severity = severity
 
-        # ImageNet normalisation, same for every run so inputs stay identical
+        # ImageNet normalisation (mean/std), same for every run and both models:
+        # ResNet34 and MiT-B2 were both pretrained on ImageNet with these values.
         self.preprocessing_fn = smp.encoders.get_preprocessing_fn("resnet34", "imagenet")
 
     def __len__(self):
@@ -121,27 +123,56 @@ def seed_worker(worker_id):
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Train a U-Net for crack segmentation")
+    p = argparse.ArgumentParser(description="Train a crack segmentation model")
+    p.add_argument("--model", choices=MODEL_CHOICES, default="unet",
+                   help="unet = U-Net ResNet34 (baseline); segformer = SegFormer MiT-B2")
     p.add_argument("--run-name", default=None,
-                   help="Folder name under runs/. Default: <aug>_<encoder>_seed<seed>")
+                   help="Folder name under runs/. Default: <aug>_<weights>_<scheduler>_"
+                        "seed<seed>, prefixed with 'segformer_' for SegFormer")
     p.add_argument("--aug", choices=AUG_CHOICES, default="geom",
                    help="Training augmentation (geometric only; no photometric noise)")
     p.add_argument("--encoder-weights", choices=("imagenet", "none"), default="imagenet",
                    help="'none' = randomly initialised encoder")
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--epochs", type=int, default=30)
-    p.add_argument("--lr", type=float, default=2e-4,
-                   help="Starting learning rate")
+    p.add_argument("--lr", type=float, default=None,
+                   help="Starting learning rate. Default: the model's recipe "
+                        "(U-Net 2e-4, SegFormer 6e-5)")
+    p.add_argument("--warmup-epochs", type=int, default=None,
+                   help="Epochs of linear LR warm-up. Default: the model's recipe "
+                        "(U-Net 0, SegFormer 1)")
     p.add_argument("--scheduler", choices=("cosine", "none"), default="cosine",
                    help="'cosine' decays the LR to near zero by the last epoch; "
                         "'none' keeps it constant")
-    p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--batch-size", type=int, default=None,
+                   help="Images per forward pass. Default: the model's recipe "
+                        "(U-Net 32, SegFormer 16)")
+    p.add_argument("--accum-steps", type=int, default=None,
+                   help="Batches per weight update (gradient accumulation). "
+                        "Default: the model's recipe (U-Net 1, SegFormer 2), "
+                        "so both use an effective batch of 32")
     p.add_argument("--val-interval", type=int, default=2)
     args = p.parse_args()
 
+    # Fill in the model's standard optimiser recipe (models.RECIPES), so it is
+    # written out in full in config.json
+    recipe = RECIPES[args.model]
+    args.optimizer = recipe["optimizer"]
+    args.weight_decay = recipe["weight_decay"]
+    if args.lr is None:
+        args.lr = recipe["lr"]
+    if args.warmup_epochs is None:
+        args.warmup_epochs = recipe["warmup_epochs"]
+    if args.batch_size is None:
+        args.batch_size = recipe["batch_size"]
+    if args.accum_steps is None:
+        args.accum_steps = recipe["accum_steps"]
+    args.effective_batch_size = args.batch_size * args.accum_steps
+
     if args.run_name is None:
+        prefix = "" if args.model == "unet" else f"{args.model}_"
         args.run_name = (
-            f"{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
+            f"{prefix}{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
         )
     return args
 
@@ -174,12 +205,11 @@ def main(args):
         val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=2
     )
 
-    # 1. Create Model (U-Net with a ResNet34 backbone)
-    model = smp.Unet(
-        encoder_name="resnet34",
+    # 1. Create Model: U-Net ResNet34 or SegFormer MiT-B2 (models.py),
+    #    1 output channel for binary segmentation (crack vs background)
+    model = build_model(
+        args.model,
         encoder_weights=None if args.encoder_weights == "none" else "imagenet",
-        in_channels=3,
-        classes=1,         # Binary segmentation (Crack vs Background)
     ).to(device)
 
     # 2. Loss & Optimizer
@@ -190,12 +220,25 @@ def main(args):
     def criterion(pred, target):
         return 0.55 * dice_loss(pred, target) + 0.45 * bce_loss(pred, target)
 
-    # Model parameter optimizer for segmenting cracks
-    optimizer = torch.optim.Adam(
-        model.parameters(),
-        lr=args.lr,
-        weight_decay=1e-4
+    # Optimiser from the model's recipe: U-Net Adam (wd 1e-4), SegFormer AdamW (wd 0.01)
+    optimizer = build_optimizer(
+        args.optimizer, model.parameters(), lr=args.lr, weight_decay=args.weight_decay
     )
+
+    # Gradient accumulation: gradients from accum_steps batches are added up
+    # before one weight update, so SegFormer (2 x 16) gets the same effective
+    # batch of 32 and the same number of updates per epoch as U-Net (1 x 32).
+    num_batches = len(train_loader)
+    updates_per_epoch = -(-num_batches // args.accum_steps)  # ceiling division
+
+    # Linear warm-up (SegFormer): over the first warmup_epochs the LR rises
+    # update by update from near zero to args.lr, then the cosine schedule takes
+    # over. Transformers train unstably if they start at the full LR.
+    warmup_steps = args.warmup_epochs * updates_per_epoch
+
+    def set_warmup_lr(step):
+        for group in optimizer.param_groups:
+            group["lr"] = args.lr * (step + 1) / warmup_steps
 
     # Learning-rate schedule. Cosine: big steps early, shrinking smoothly to
     # COSINE_MIN_LR by the final epoch so the model settles instead of bouncing.
@@ -217,8 +260,11 @@ def main(args):
     best_path = os.path.join(run_dir, "best_model.pth")
     latest_path = os.path.join(run_dir, "latest_checkpoint.pth")
 
-    print('Starting training...')
+    print(f'Starting training ({args.model}, {args.optimizer}, lr {args.lr:g}, '
+          f'warm-up {args.warmup_epochs} epoch(s), batch {args.batch_size} x '
+          f'{args.accum_steps} = {args.effective_batch_size})...')
     start = time.time()
+    step = 0
 
     for epoch in range(epochs):
 
@@ -227,17 +273,31 @@ def main(args):
       # ==========================================
       model.train()
       running_train_loss = 0.0
+      if step < warmup_steps:
+        set_warmup_lr(step)
       current_lr = optimizer.param_groups[0]["lr"]
 
-      for images, masks in train_loader:
+      for i, (images, masks) in enumerate(train_loader):
+        # Position within the current group of accum_steps batches. The last
+        # group of an epoch can be shorter (fewer batches left).
+        group_start = i - i % args.accum_steps
+        group_len = min(args.accum_steps, num_batches - group_start)
+        if i == group_start:
+          if step < warmup_steps:
+            set_warmup_lr(step)
+          optimizer.zero_grad()
+
         images, masks = images.to(device), masks.to(device)
-        optimizer.zero_grad()
         outputs = model(images)
         loss = criterion(outputs, masks)
 
-        loss.backward()
-        optimizer.step()
+        # Divide so the summed gradient is the average over the group
+        (loss / group_len).backward()
         running_train_loss += loss.item()
+
+        if i == group_start + group_len - 1:  # last batch of the group: update
+          optimizer.step()
+          step += 1
 
       avg_train_loss = running_train_loss / len(train_loader)
       row = {

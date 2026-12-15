@@ -14,8 +14,13 @@ freeze the catalogue and run the test split ONCE:
     uv run evaluate_noise.py --split val
     uv run evaluate_noise.py --split test
 
+Works for U-Net and SegFormer runs (model type read from each run's config.json):
+
+    uv run evaluate_noise.py --split val --runs segformer_geom_imagenet_cosine_seed42 ...
+
 Saves runs/<run>/noise_eval_<split>.json per run and a combined table
-(mean +/- std over runs) in results/noise_<split>.md and results/noise_<split>.csv.
+(mean +/- std over runs) in results/noise_<split>_<tag>.{md,csv}, where tag
+defaults to the model type.
 """
 import argparse
 import csv
@@ -24,13 +29,13 @@ import os
 import time
 
 import numpy as np
-import segmentation_models_pytorch as smp
 import torch
 from torch.utils.data import DataLoader
 
 from augmentations import build_transform
 from evaluate import TEST_DIR, VAL_DIR, evaluate
 from main import SEED, CrackDataset, set_seed
+from models import build_model, model_name_of_run
 from noise import NOISE_CATALOGUE, NOISE_TYPES, SEVERITIES
 from utils import RUNS_ROOT, _git_state, get_device, save_json
 
@@ -51,6 +56,9 @@ def parse_args():
                    help="Run names under runs/ (default: the 3 baseline seeds)")
     p.add_argument("--types", nargs="+", choices=NOISE_TYPES, default=list(NOISE_TYPES))
     p.add_argument("--severities", nargs="+", choices=SEVERITIES, default=list(SEVERITIES))
+    p.add_argument("--tag", default=None,
+                   help="Name for the combined table, results/noise_<split>_<tag>.md. "
+                        "Default: the runs' model type (unet or segformer)")
     p.add_argument("--force", action="store_true",
                    help="Allow overwriting existing test results")
     return p.parse_args()
@@ -68,9 +76,11 @@ def sweep_run(run, split_dir, conds, device):
     run_dir = os.path.join(RUNS_ROOT, run)
     with open(os.path.join(run_dir, "eval_results.json")) as f:
         threshold = json.load(f)["threshold_chosen_on_val"]
+    with open(os.path.join(run_dir, "config.json")) as f:
+        model_name = model_name_of_run(json.load(f))
+    print(f"  model: {model_name}, threshold from clean val: {threshold}", flush=True)
 
-    model = smp.Unet(encoder_name="resnet34", encoder_weights=None,
-                     in_channels=3, classes=1).to(device)
+    model = build_model(model_name, encoder_weights=None).to(device)
     model.load_state_dict(torch.load(os.path.join(run_dir, "best_model.pth"),
                                      map_location=device))
 
@@ -91,7 +101,7 @@ def sweep_run(run, split_dir, conds, device):
     return threshold, results
 
 
-def summarise(all_results, split, conds):
+def summarise(all_results, split, conds, tag):
     """Mean +/- std over runs per condition, with the drop from clean."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
     keys = ["clean" if s is None else f"{t}/{s}" for t, s in conds]
@@ -107,13 +117,13 @@ def summarise(all_results, split, conds):
         row["iou_drop"] = clean_iou - row["iou_mean"]
         rows.append(row)
 
-    with open(os.path.join(RESULTS_DIR, f"noise_{split}.csv"), "w", newline="") as f:
+    with open(os.path.join(RESULTS_DIR, f"noise_{split}_{tag}.csv"), "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
     lines = [
-        f"# Noise degradation, U-Net baseline, {split} split",
+        f"# Noise degradation: {tag}, {split} split",
         "",
         f"{len(all_results)} runs: {', '.join(all_results)}. "
         "Threshold per run chosen on clean validation. Mean +/- std over runs.",
@@ -128,10 +138,10 @@ def summarise(all_results, split, conds):
             f"| {row['precision_mean']:.4f} | {row['recall_mean']:.4f} |"
         )
     text = "\n".join(lines) + "\n"
-    with open(os.path.join(RESULTS_DIR, f"noise_{split}.md"), "w") as f:
+    with open(os.path.join(RESULTS_DIR, f"noise_{split}_{tag}.md"), "w") as f:
         f.write(text)
     print("\n" + text)
-    print(f"Saved {RESULTS_DIR}/noise_{split}.md and .csv")
+    print(f"Saved {RESULTS_DIR}/noise_{split}_{tag}.md and .csv")
 
 
 def main(args):
@@ -140,6 +150,15 @@ def main(args):
     split_dir = VAL_DIR if args.split == "val" else TEST_DIR
     conds = list(conditions(args.types, args.severities))
     out_name = f"noise_eval_{args.split}.json"
+
+    # One model type per table, so U-Net and SegFormer results never mix
+    models = set()
+    for run in args.runs:
+        with open(os.path.join(RUNS_ROOT, run, "config.json")) as f:
+            models.add(model_name_of_run(json.load(f)))
+    if len(models) > 1:
+        raise SystemExit(f"Runs mix model types {sorted(models)}; sweep them separately.")
+    tag = args.tag or models.pop()
 
     if args.split == "test" and not args.force:
         existing = [r for r in args.runs
@@ -164,7 +183,7 @@ def main(args):
             "results": results,
         })
 
-    summarise(all_results, args.split, conds)
+    summarise(all_results, args.split, conds, tag)
 
 
 if __name__ == "__main__":

@@ -14,18 +14,21 @@ Objectives, each for BOTH U-Net and SegFormer:
 Plus (added): train noisy, test clean, to separate robustness from general regularisation.
 
 Status: U-Net objectives 1 and 2 done. Clean test IoU 0.588 +/- 0.002 (3 seeds); under
-severe noise 0.08 (bright) to 0.53 (blur), see `results/noise_test.md`.
+severe noise 0.08 (bright) to 0.53 (blur), see `results/noise_test_unet.md`.
 Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibration.
-SegFormer not started. Next: SegFormer (decide size and recipe), then noisy training
+SegFormer implemented (MiT-B2, AdamW, batch 16 x 2), not yet trained. Next: SegFormer
+3 seeds + evaluation + noise sweep, then noisy training
 (see CHANGELOG "Next steps").
 
 ## Code layout
-- `main.py`: training (U-Net ResNet34, ImageNet). CLI options; writes `runs/<name>/`.
+- `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.
+- `models.py`: `build_model` (U-Net ResNet34 / SegFormer MiT-B2) and `RECIPES`
+  (per-model optimiser, lr, warm-up, batch x accumulation = effective 32).
 - `evaluate.py`: threshold sweep on val, reports test at the val-chosen threshold.
   `--run <name>` saves `eval_results.json`.
 - `evaluate_noise.py`: objective 2 sweep, clean-trained runs scored under every noise
   condition at their clean-val threshold. `--split val` to calibrate, `--split test` once.
-  Results in `runs/<run>/noise_eval_<split>.json` and `results/noise_<split>.md`.
+  Results in `runs/<run>/noise_eval_<split>.json` and `results/noise_<split>_<model>.md`.
 - `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
 - `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
 - `noise.py`: FROZEN noise catalogue (do not change), `build_noise(type, severity, seed)`, image-only;
@@ -40,7 +43,8 @@ SegFormer not started. Next: SegFormer (decide size and recipe), then noisy trai
   Dataset and `*.pth` are git-ignored.
 
 ## Commands
-- Train: `uv run main.py` (default: `--aug geom --scheduler cosine --seed 42`)
+- Train: `uv run main.py` (default: U-Net, `--aug geom --scheduler cosine --seed 42`)
+- Train SegFormer: `uv run main.py --model segformer --seed 42` (about 1 h 50 min)
 - Evaluate: `uv run evaluate.py --run <run_name>`
 - Long runs: wrap in `caffeinate -i`, log with `| tee logs/<name>.log`, use `python -u`.
 

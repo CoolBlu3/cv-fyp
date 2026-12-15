@@ -1,4 +1,4 @@
-# Noise degradation, U-Net baseline, val split
+# Noise degradation: unet, val split
 
 3 runs: geom_imagenet_cosine_seed42, geom_imagenet_cosine_seed1, geom_imagenet_cosine_seed2. Threshold per run chosen on clean validation. Mean +/- std over runs.
 

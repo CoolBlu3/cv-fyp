@@ -1,12 +1,13 @@
 import argparse
+import json
 import os
 
 import torch
-import segmentation_models_pytorch as smp
 from torch.utils.data import DataLoader
 
 from augmentations import build_transform
 from main import CrackDataset, set_seed, SEED
+from models import build_model, model_name_of_run
 from utils import (
     RUNS_ROOT, get_device, confusion_counts, compute_metrics, save_json,
 )
@@ -68,16 +69,14 @@ def main(args):
     if args.run:
         run_dir = os.path.join(RUNS_ROOT, args.run)
         weights = os.path.join(run_dir, "best_model.pth")
+        with open(os.path.join(run_dir, "config.json")) as f:
+            model_name = model_name_of_run(json.load(f))
     else:
-        run_dir, weights = None, LEGACY_WEIGHTS
-    print(f"Weights: {weights}")
+        run_dir, weights, model_name = None, LEGACY_WEIGHTS, "unet"
+    print(f"Weights: {weights} ({model_name})")
 
-    model = smp.Unet(
-        encoder_name="resnet34",
-        encoder_weights=None,  # weights come from the checkpoint
-        in_channels=3,
-        classes=1,
-    ).to(device)
+    # Weights come from the checkpoint, so no pretrained download
+    model = build_model(model_name, encoder_weights=None).to(device)
     model.load_state_dict(torch.load(weights, map_location=device))
 
     val_loader = DataLoader(

@@ -218,10 +218,35 @@ Latest update: 13 Dec 2026
     run, done once after the catalogue is frozen (refuses to overwrite without
     `--force`).
   - Saves `runs/<run>/noise_eval_<split>.json` (results, threshold, git commit and the
-    noise parameters used) and `results/noise_<split>.{md,csv}` (mean +/- std over
+    noise parameters used) and `results/noise_<split>_<model>.{md,csv}` (mean +/- std over
     runs, drop vs clean).
 - Check: clean validation IoU for seed 42 = 0.6970, identical to `evaluate.py`.
 
+### 13. SegFormer (`models.py`, new, 14 Dec 2026)
+- `models.py`: `build_model("unet" | "segformer")`. U-Net ResNet34 (24.4M parameters)
+  or SegFormer MiT-B2 (24.7M), both ImageNet-pretrained, same input normalisation.
+  `RECIPES` holds each model's optimiser and batch settings (DECISIONS B5, B6, B8).
+- `main.py`: `--model {unet,segformer}` (default unet). `--lr`, `--warmup-epochs`,
+  `--batch-size`, `--accum-steps` default to the model's recipe and are written in
+  full to `config.json` (plus `optimizer`, `weight_decay`, `effective_batch_size`).
+  - SegFormer: AdamW, lr 6e-5, wd 0.01, 1 epoch linear warm-up (per update), then
+    the same cosine decay; batch 16 x 2 accumulation steps = effective 32.
+  - SegFormer run names get a `segformer_` prefix, e.g.
+    `segformer_geom_imagenet_cosine_seed42`. U-Net names are unchanged.
+  - U-Net behaviour is unchanged (same defaults; reloaded seed 42 still gives
+    validation IoU 0.6970).
+- Workaround for a PyTorch MPS bug that crashed SegFormer's backward pass (DECISIONS B7).
+- `evaluate.py` and `evaluate_noise.py` read the model type from the run's
+  `config.json`. Noise tables are now named per model:
+  `results/noise_<split>_<model>.{md,csv}` (U-Net tables renamed to `_unet`).
+  `evaluate_noise.py` refuses to mix model types in one table.
+- Smoke test: 2 epochs, about 3.2 min per epoch, validation IoU 0.63; evaluation ran.
+  A full SegFormer run takes about 1 h 50 min.
+- Fix: restored the `## Results` heading, accidentally removed when section 12 was added.
+
+---
+
+## Results
 
 All results: U-Net ResNet34 (ImageNet), Dice+BCE, Adam lr 2e-4, 30 epochs, batch 32,
 seed 42, threshold 0.5 (chosen on validation), strict pixel-exact crack-class metrics.
@@ -317,7 +342,7 @@ Observations:
 Severe level: blur 0.655, shadow 0.374, dark 0.206, grain 0.202, stain 0.191,
 bright 0.054. All types monotonic in severity. Shadows/stains/dark mainly cause false
 positives; grain/bright mainly cause missed cracks. No parameters changed; catalogue
-frozen. Full table: `results/noise_val.md`; reasoning: DECISIONS E8.
+frozen. Full table: `results/noise_val_unet.md`; reasoning: DECISIONS E8.
 
 ### Objective 2, U-Net: noise degradation on the test set (14 Dec 2026)
 Run once with the frozen catalogue (`uv run evaluate_noise.py --split test`,
@@ -344,7 +369,7 @@ Test IoU, mean +/- std over seeds; % = share of clean IoU kept.
 - Grain robustness varies strongly between seeds (seed 1: 0.121 at severe vs 0.262
   and 0.267), while clean IoU varies by only 0.002: identical clean performance does
   not imply identical robustness.
-- Full table with F1/precision/recall: `results/noise_test.md`.
+- Full table with F1/precision/recall: `results/noise_test_unet.md`.
 
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
@@ -411,8 +436,8 @@ whether to hold out any types or severities.
 3. ~~Confirm the noise catalogue; build the noisy evaluation~~ Done 14 Dec 2026:
    calibrated on validation and frozen (DECISIONS E8). Test sweep done 14 Dec 2026
    (objective 2 for U-Net, see Results).
-4. Implement SegFormer (similar size, e.g. MiT-B2) with the same geometric pipeline.
-   Decide and document: same training recipe for both models, or each model's standard recipe.
+4. ~~Implement SegFormer~~ Done 14 Dec 2026 (MiT-B2, AdamW recipe, effective batch 32).
+   **Next:** train 3 seeds (42, 1, 2), evaluate, then the noise sweep (objectives 1-2).
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.
