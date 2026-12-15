@@ -249,6 +249,33 @@ Latest update: 13 Dec 2026
   A full SegFormer run takes about 1 h 50 min.
 - Fix: restored the `## Results` heading, accidentally removed when section 12 was added.
 
+### 14. Noisy training, objective 3 (`train_noise.py`, new, 16 Dec 2026)
+Settings and reasons: DECISIONS F3 (hypothesis F4, model selection F2).
+- `train_noise.py`: `TrainNoise` leaves an image clean with probability 0.5, otherwise
+  applies one random noise type at a random strength between the frozen mild (t = 0)
+  and severe (t = 1) levels. `noise.py` is not changed; `check_endpoints()` confirms
+  t = 0 / t = 1 reproduce the catalogue's mild / severe images pixel-exactly.
+- `main.py`:
+  - `--train-noise` (and `--noise-p`, default 0.5) turns it on. Run names get a
+    `noisy_` prefix, e.g. `noisy_geom_imagenet_cosine_seed42` and
+    `segformer_noisy_geom_imagenet_cosine_seed42`.
+  - `config.json` records the settings under `train_noise_settings`.
+  - Each DataLoader worker reseeds the noise generator, as for augmentation.
+  - Noise-trained runs log a noisy validation IoU (columns `noisy_*` in
+    `metrics.csv`), for monitoring only: each validation image under one of the 18
+    catalogue conditions in turn. Selection stays on clean validation.
+  - Clean runs behave exactly as before.
+- `evaluate_noise.py`: tables for noise-trained runs get a `_noisy` tag
+  (`results/noise_<split>_<model>_noisy.md`), and clean- and noise-trained runs
+  cannot be mixed in one table.
+- `scripts/preview_train_noise.py`: previews on training images,
+  `figures/train_noise_strengths.png` (each type at t = 0, 0.5, 1) and
+  `figures/train_noise_samples.png` (16 images as the loader sees them).
+- Smoke test (2 epochs each, seed 42, folders deleted afterwards): both models train
+  and log noisy validation. U-Net about 1.7 min per epoch, SegFormer about 3.7, the same
+  as clean training, so the noise does not slow data loading. Expected full runs:
+  U-Net about 1 h, SegFormer about 2 h.
+
 ---
 
 ## Results
@@ -516,7 +543,9 @@ whether to hold out any types or severities.
    Trained 15 Dec 2026: test IoU 0.593 +/- 0.002 (objective 1, see Results).
    Noise sweep done 15 Dec 2026 (objective 2, see Results): SegFormer far more robust
    to grain, bright, dark; equal on stains.
-   **Next:** decide the noisy-training settings (DECISIONS "Pending"), then objective 3.
+   Noisy-training settings decided 16 Dec 2026 (DECISIONS F3); code done (section 14).
+   **Next:** train 3 seeds per model with `--train-noise`, evaluate, then the test
+   noise sweep (objective 3 and the train-noisy/test-clean cell).
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

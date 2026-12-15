@@ -10,6 +10,8 @@ RUNS_ROOT = "runs"
 
 METRIC_FIELDS = [
     "epoch", "lr", "train_loss", "val_loss", "iou", "f1", "precision", "recall",
+    # Noisy validation, noisy-training runs only (monitor, not used for selection)
+    "noisy_iou", "noisy_f1", "noisy_precision", "noisy_recall",
 ]
 
 

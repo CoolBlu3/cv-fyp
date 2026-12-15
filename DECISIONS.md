@@ -461,16 +461,95 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 
 ### F2. Model selection on clean validation for all runs
 - **Decision:** best epoch and threshold always chosen on the clean validation set,
-  including for noise-trained models.
-- **Reason:** keeps the selection rule identical across every experiment.
-- **Status:** Draft (planned).
+  including for noise-trained models. Noise-trained runs also log a **noisy
+  validation IoU** every validation epoch, for monitoring only: each validation image
+  under one of the 18 frozen catalogue conditions in turn (by index, so about 19
+  images per condition). The last epoch's weights are kept (`latest_checkpoint.pth`).
+- **Alternatives:** select noise-trained models on noisy validation.
+- **Reason:** keeps the selection rule identical across every experiment and matches
+  deployment, where noisy labelled data would not be available for tuning. Selecting
+  on clean validation may stop before robustness has fully developed (a concern raised
+  in a second opinion); the noisy-validation log and the last-epoch weights let us
+  check this afterwards without changing the rule. Any bias is against the
+  noise-trained models, so reported gains are conservative.
+- **Report section:** Methodology, model selection.
+- **Draft wording:** *For every run, the best epoch and the decision threshold were
+  selected on the clean validation set. For noise-trained models, IoU on a noisy
+  validation set was also recorded at each validation epoch for monitoring, but not
+  used for selection.*
+- **Status:** Final (user decision, 16 Dec 2026).
+
+### F3. Noisy training: p = 0.5, one random type, strength between mild and severe
+- **Decision:** each training image, each time it is loaded:
+  - with probability 0.5 it stays clean;
+  - otherwise one of the 6 noise types is chosen uniformly, and one strength
+    t ~ Uniform(0, 1) sets all its parameters by linear interpolation from the frozen
+    mild level (t = 0) to the frozen severe level (t = 1). Counts (shadows 1-3,
+    stains 2-7) are drawn so each whole number is equally likely; bright uses
+    gamma = 1/k with k from 1.5 to 3.0, mirroring dark.
+  - Applied at the original resolution before geometric augmentation and resizing,
+    as at test time; the mask is never changed (E6).
+  - All 6 types are used. Everything else follows the baseline recipe (B4, B6, B8).
+  - Code: `train_noise.py` (separate from the frozen `noise.py`), `main.py --train-noise`.
+- **Alternatives:**
+  - (A) p = 0.5 with strength from none to severe;
+  - (C) noise on every image, strength from none to severe;
+  - training on the 3 fixed test levels only;
+  - holding out some noise types (leave-out training).
+- **Reason:**
+  - (A) wastes many noisy draws on imperceptible noise. The share of draws weaker than
+    mild would be 25-29% for grain, blur, dark and bright, but 50% for shadow and 54%
+    for stain, the type both models fail on. Counts also cannot shrink smoothly to zero
+    without new rules.
+  - The mild floor adds no new setting: it is the frozen, visibility-checked mild
+    level (E5).
+  - A 50% clean share is standard practice and protects clean accuracy (Rusak et al.
+    2020 used 50% clean / 50% noisy; to verify before citing). (C) risks clean accuracy.
+  - A continuous strength, rather than the 3 test levels, avoids training on exactly
+    the test conditions.
+  - One type per image matches the test conditions and keeps effects interpretable.
+  - Leave-out training would cost about 9 h per configuration. Generalisation to unseen
+    conditions is instead tested later at evaluation time: CFD zero-shot (real-world),
+    and optionally new noise types.
+- **Evidence:**
+  - Over 60,000 draws: 49.8% clean, all 6 types used about equally.
+  - t = 0 and t = 1 reproduce the catalogue's mild and severe images pixel-exactly
+    (`train_noise.check_endpoints`).
+  - Previews on training images: `figures/train_noise_strengths.png` and
+    `figures/train_noise_samples.png` (`scripts/preview_train_noise.py`).
+- **Limitations:**
+  - Training and test noise come from the same 6 generators, so objective 3 measures
+    in-family robustness: unseen strengths and placements, but not unseen noise types.
+  - With p = 0.5 over 6 types and 30 epochs, each image is seen under a given type
+    only about 2.5 times.
+  - Mild blur barely changes an image (E8), so the weakest blur draws are close to clean.
+- **Second opinion:** reviewed by another AI model (Gemini), which independently
+  recommended the same design.
+- **Report section:** Methodology, noisy training.
+- **Draft wording:** *During noisy training, each training image was left clean with
+  probability 0.5; otherwise one of the six noise types was chosen uniformly at random
+  and applied at a strength drawn uniformly between the mild and severe levels of
+  Table X. Test-time noise used only the three fixed levels, so the models were never
+  trained on the exact test conditions.*
+- **Status:** Final (user decision, 16 Dec 2026).
+
+### F4. Hypothesis for noisy training (written before any noisy-training result)
+- **Hypothesis (16 Dec 2026):**
+  1. Noisy training will improve noisy-test IoU for both models, most for U-Net,
+     which has more to gain (grain, bright, dark).
+  2. **Stains are the key test:** both models fail on stains after clean training
+     (28-29% of clean IoU kept), and noisy training is the first time either model
+     sees stains labelled as background.
+  3. Clean accuracy (train-noisy / test-clean cell) may fall slightly for U-Net but not
+     for SegFormer. U-Net uses BatchNorm throughout, whose running statistics would
+     mix clean and noisy images; SegFormer's encoder uses LayerNorm (only its decoder
+     has BatchNorm).
+- **Status:** Hypothesis, to be checked against results.
 
 ---
 
 ## Pending decisions
 - ~~SegFormer recipe and size~~ Done 14 Dec 2026 (B5, B6).
 - ~~SegFormer batch size~~ Done 14 Dec 2026 (B8).
-- **Noisy training:** probability of applying noise (e.g. 50%), which severities, and
-  whether to hold out noise types or the severe level to test generalisation to
-  unseen noise.
+- ~~Noisy training settings~~ Done 16 Dec 2026 (F2, F3).
 - ~~Confirm severity parameters and number of levels~~ Done 14 Dec 2026 (E4, E5, E8).

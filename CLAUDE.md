@@ -19,7 +19,9 @@ Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibra
 SegFormer (MiT-B2, AdamW, batch 16 x 2) objective 1 done: clean test IoU
 0.593 +/- 0.002 (3 seeds), slightly above U-Net. Objective 2 done for both: SegFormer
 is far more robust to grain/bright/dark, equal on stains (`results/noise_test_*.md`).
-Next: decide noisy-training settings, then objective 3 (see CHANGELOG "Next steps").
+Noisy-training settings decided 16 Dec 2026 (DECISIONS F3: p 0.5, one random type,
+strength between mild and severe) and implemented. Next: train 3 seeds per model with
+`--train-noise` (objective 3), see CHANGELOG "Next steps".
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.
@@ -32,11 +34,13 @@ Next: decide noisy-training settings, then objective 3 (see CHANGELOG "Next step
   Results in `runs/<run>/noise_eval_<split>.json` and `results/noise_<split>_<model>.md`.
 - `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
 - `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
+- `train_noise.py`: random training noise (`TrainNoise`), strengths interpolated
+  between the catalogue's mild and severe levels; `main.py --train-noise`.
 - `noise.py`: FROZEN noise catalogue (do not change), `build_noise(type, severity, seed)`, image-only;
   `noise_seed()` gives fixed per-image seeds.
 - `scripts/`: figure and check scripts, run from the root as `uv run python -m scripts.<name>`
   (`make_noise_preview`, `compare_builtin_vs_custom`, `check_dark_severity`,
-  `check_noise_contrast`).
+  `check_noise_contrast`, `preview_train_noise`).
 - `figures/`: all images (index in `figures/README.md`). `logs/`: training/eval logs
   (`eval_original_baseline.log` is the very first run, IoU 0.570).
 - `predict.py`: single-image visual demo (known issues, see CHANGELOG).
@@ -46,6 +50,7 @@ Next: decide noisy-training settings, then objective 3 (see CHANGELOG "Next step
 ## Commands
 - Train: `uv run main.py` (default: U-Net, `--aug geom --scheduler cosine --seed 42`)
 - Train SegFormer: `uv run main.py --model segformer --seed 42` (about 1 h 50 min)
+- Noisy training: add `--train-noise` (run names get a `noisy_` prefix)
 - Evaluate: `uv run evaluate.py --run <run_name>`
 - Long runs: wrap in `caffeinate -i`, log with `| tee logs/<name>.log`, use `python -u`.
 

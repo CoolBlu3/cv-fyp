@@ -13,7 +13,8 @@ from torch.utils.data import DataLoader, Dataset
 
 from augmentations import AUG_CHOICES, build_transform
 from models import MODEL_CHOICES, RECIPES, build_model, build_optimizer
-from noise import build_noise, noise_seed
+from noise import NOISE_TYPES, SEVERITIES, build_noise, noise_seed
+from train_noise import TrainNoise
 from utils import (
     append_metrics,
     compute_metrics,
@@ -38,7 +39,8 @@ VAL_DIR = "./CRACK500/valcrop/valcrop"
 class CrackDataset(Dataset):
 
     # Initializing the dataset for crack images. To be loaded into pytorch.
-    def __init__(self, image_dir, transform, noise_type=None, severity=None):
+    def __init__(self, image_dir, transform, noise_type=None, severity=None,
+                 train_noise=None):
         # Getting the sorted paths to the images.
         self.image_paths = sorted(
             glob.glob(f"{image_dir}/*.jpg") + glob.glob(f"{image_dir}/*.JPG")
@@ -50,8 +52,14 @@ class CrackDataset(Dataset):
         # Optional fixed test-time noise (objective 2). Each image gets its own
         # seed from its index, so every model sees exactly the same noisy images.
         # Image only: the mask is never changed. None = clean (training default).
+        # noise_type="all": every image gets one of the 18 type x severity
+        # conditions in turn (by index), used to monitor noisy validation.
         self.noise_type = noise_type
         self.severity = severity
+
+        # Optional random training noise (objective 3, train_noise.TrainNoise):
+        # a different random type and strength every time an image is loaded.
+        self.train_noise = train_noise
 
         # ImageNet normalisation (mean/std), same for every run and both models:
         # ResNet34 and MiT-B2 were both pretrained on ImageNet with these values.
@@ -80,9 +88,17 @@ class CrackDataset(Dataset):
 
         # Fixed, seeded noise at the original resolution, before resizing
         if self.noise_type is not None:
-            noise = build_noise(self.noise_type, self.severity,
-                                seed=noise_seed(idx, self.noise_type, self.severity))
+            noise_type, severity = self.noise_type, self.severity
+            if noise_type == "all":
+                noise_type = NOISE_TYPES[idx % len(NOISE_TYPES)]
+                severity = SEVERITIES[(idx // len(NOISE_TYPES)) % len(SEVERITIES)]
+            noise = build_noise(noise_type, severity,
+                                seed=noise_seed(idx, noise_type, severity))
             image = noise(image=image)["image"]
+
+        # Random training noise, also at the original resolution (same as testing)
+        if self.train_noise is not None:
+            image = self.train_noise(image)
 
         # Augment (training only) and resize. Applied to image and mask together.
         out = self.transform(image=image, mask=mask)
@@ -120,6 +136,8 @@ def seed_worker(worker_id):
     while not hasattr(dataset, "transform"):  # unwrap Subset etc.
         dataset = dataset.dataset
     dataset.transform.set_random_seed(worker_seed)
+    if dataset.train_noise is not None:
+        dataset.train_noise.set_seed(worker_seed)
 
 
 def parse_args():
@@ -152,6 +170,11 @@ def parse_args():
                         "Default: the model's recipe (U-Net 1, SegFormer 2), "
                         "so both use an effective batch of 32")
     p.add_argument("--val-interval", type=int, default=2)
+    p.add_argument("--train-noise", action="store_true",
+                   help="Noisy training (objective 3): with probability --noise-p, one "
+                        "random noise type at a random strength between mild and severe")
+    p.add_argument("--noise-p", type=float, default=0.5,
+                   help="Probability that a training image gets noise (default 0.5)")
     args = p.parse_args()
 
     # Fill in the model's standard optimiser recipe (models.RECIPES), so it is
@@ -171,6 +194,8 @@ def parse_args():
 
     if args.run_name is None:
         prefix = "" if args.model == "unet" else f"{args.model}_"
+        if args.train_noise:
+            prefix += "noisy_"
         args.run_name = (
             f"{prefix}{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
         )
@@ -180,15 +205,28 @@ def parse_args():
 def main(args):
     set_seed(args.seed)
 
+    train_noise = TrainNoise(p=args.noise_p, seed=args.seed) if args.train_noise else None
+
     # Each run gets its own folder: config.json, metrics.csv, weights, summary
-    run_dir = init_run(args.run_name, vars(args))
+    config = dict(vars(args))
+    config["train_noise_settings"] = train_noise.describe() if train_noise else None
+    run_dir = init_run(args.run_name, config)
     print(f"Run folder: {run_dir}")
 
     # Intializing crack dataset for training and evaluation.
     train_dataset = CrackDataset(
-        TRAIN_DIR, build_transform(args.aug, train=True, seed=args.seed)
+        TRAIN_DIR, build_transform(args.aug, train=True, seed=args.seed),
+        train_noise=train_noise,
     )
     val_dataset = CrackDataset(VAL_DIR, build_transform(train=False))
+
+    # Noisy validation (noisy-training runs only): every validation image under
+    # one of the 18 fixed catalogue conditions. MONITOR ONLY: the best epoch is
+    # still chosen on clean validation (DECISIONS F2).
+    noisy_val_dataset = (
+        CrackDataset(VAL_DIR, build_transform(train=False), noise_type="all")
+        if args.train_noise else None
+    )
 
     # Sets the hardware compute device to utilize tensors for deep learning.
     device = get_device()
@@ -203,6 +241,11 @@ def main(args):
     )
     val_loader = DataLoader(
         val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=2
+    )
+    noisy_val_loader = (
+        DataLoader(noisy_val_dataset, batch_size=args.batch_size, shuffle=False,
+                   num_workers=2)
+        if noisy_val_dataset is not None else None
     )
 
     # 1. Create Model: U-Net ResNet34 or SegFormer MiT-B2 (models.py),
@@ -262,7 +305,8 @@ def main(args):
 
     print(f'Starting training ({args.model}, {args.optimizer}, lr {args.lr:g}, '
           f'warm-up {args.warmup_epochs} epoch(s), batch {args.batch_size} x '
-          f'{args.accum_steps} = {args.effective_batch_size})...')
+          f'{args.accum_steps} = {args.effective_batch_size}, '
+          f'train noise {"p=" + str(args.noise_p) if args.train_noise else "off"})...')
     start = time.time()
     step = 0
 
@@ -349,6 +393,22 @@ def main(args):
             val_loss=round(avg_val_loss, 6),
             **{k: round(v, 6) for k, v in metrics.items()},
         )
+
+        # Noisy validation, logged for monitoring only (never used for selection)
+        if noisy_val_loader is not None:
+          ntp, nfp, nfn = 0.0, 0.0, 0.0
+          with torch.no_grad():
+            for images, masks in noisy_val_loader:
+              images, masks = images.to(device), masks.to(device)
+              preds = (torch.sigmoid(model(images)) > VAL_THRESHOLD).float()
+              b_tp, b_fp, b_fn = confusion_counts(preds, masks)
+              ntp += b_tp
+              nfp += b_fp
+              nfn += b_fn
+          noisy = compute_metrics(ntp, nfp, nfn)
+          print(f"    Noisy val (monitor only): IoU {noisy['iou']:.4f} | "
+                f"P {noisy['precision']:.4f} | R {noisy['recall']:.4f}")
+          row.update({f"noisy_{k}": round(v, 6) for k, v in noisy.items()})
 
         # Save best_model.pth ONLY when validation runs and IoU improves
         if val_iou > best_val_iou:

@@ -20,7 +20,9 @@ Works for U-Net and SegFormer runs (model type read from each run's config.json)
 
 Saves runs/<run>/noise_eval_<split>.json per run and a combined table
 (mean +/- std over runs) in results/noise_<split>_<tag>.{md,csv}, where tag
-defaults to the model type.
+defaults to the model type, plus "_noisy" for noise-trained runs (objective 3),
+e.g. results/noise_test_unet_noisy.md. The "clean" row of a noisy-trained table is
+the train-noisy / test-clean cell.
 """
 import argparse
 import csv
@@ -58,7 +60,8 @@ def parse_args():
     p.add_argument("--severities", nargs="+", choices=SEVERITIES, default=list(SEVERITIES))
     p.add_argument("--tag", default=None,
                    help="Name for the combined table, results/noise_<split>_<tag>.md. "
-                        "Default: the runs' model type (unet or segformer)")
+                        "Default: the runs' model type (unet or segformer), "
+                        "plus '_noisy' for noise-trained runs")
     p.add_argument("--force", action="store_true",
                    help="Allow overwriting existing test results")
     return p.parse_args()
@@ -151,14 +154,16 @@ def main(args):
     conds = list(conditions(args.types, args.severities))
     out_name = f"noise_eval_{args.split}.json"
 
-    # One model type per table, so U-Net and SegFormer results never mix
-    models = set()
+    # One model type and one training setting per table, so U-Net and SegFormer,
+    # and clean- and noise-trained runs, never mix
+    kinds = set()
     for run in args.runs:
         with open(os.path.join(RUNS_ROOT, run, "config.json")) as f:
-            models.add(model_name_of_run(json.load(f)))
-    if len(models) > 1:
-        raise SystemExit(f"Runs mix model types {sorted(models)}; sweep them separately.")
-    tag = args.tag or models.pop()
+            config = json.load(f)
+        kinds.add(model_name_of_run(config) + ("_noisy" if config.get("train_noise") else ""))
+    if len(kinds) > 1:
+        raise SystemExit(f"Runs mix {sorted(kinds)}; sweep them separately.")
+    tag = args.tag or kinds.pop()
 
     if args.split == "test" and not args.force:
         existing = [r for r in args.runs
