@@ -1,0 +1,13 @@
+{
+  "best_epoch": 20,
+  "best_val_iou": 0.6986971617183155,
+  "best_val_metrics": {
+    "val_loss": 0.1522206338969144,
+    "iou": 0.6986971617183155,
+    "f1": 0.8226271020686806,
+    "precision": 0.8066289869907044,
+    "recall": 0.8392726486981791
+  },
+  "val_threshold": 0.5,
+  "training_minutes": 51.27
+}

@@ -472,6 +472,9 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   in a second opinion); the noisy-validation log and the last-epoch weights let us
   check this afterwards without changing the rule. Any bias is against the
   noise-trained models, so reported gains are conservative.
+- **Evidence (16 Dec 2026):** for all 6 noise-trained runs, noisy validation IoU at the
+  clean-chosen epoch is within 0.0011 of its value at epoch 30 and of its maximum, so
+  clean-validation selection did not stop training before robustness had developed.
 - **Report section:** Methodology, model selection.
 - **Draft wording:** *For every run, the best epoch and the decision threshold were
   selected on the clean validation set. For noise-trained models, IoU on a noisy
@@ -544,7 +547,11 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
      for SegFormer. U-Net uses BatchNorm throughout, whose running statistics would
      mix clean and noisy images; SegFormer's encoder uses LayerNorm (only its decoder
      has BatchNorm).
-- **Status:** Hypothesis, to be checked against results.
+- **Outcome, part 3 (16 Dec 2026):** not supported. Clean test IoU after noisy
+  training: U-Net 0.590 +/- 0.003 (clean-trained 0.588), SegFormer 0.591 +/- 0.002
+  (clean-trained 0.593); both changes are within seed noise. Parts 1 and 2 await the
+  test noise sweep.
+- **Status:** Hypothesis; part 3 checked.
 
 ---
 

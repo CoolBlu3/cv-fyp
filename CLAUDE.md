@@ -20,8 +20,9 @@ SegFormer (MiT-B2, AdamW, batch 16 x 2) objective 1 done: clean test IoU
 0.593 +/- 0.002 (3 seeds), slightly above U-Net. Objective 2 done for both: SegFormer
 is far more robust to grain/bright/dark, equal on stains (`results/noise_test_*.md`).
 Noisy-training settings decided 16 Dec 2026 (DECISIONS F3: p 0.5, one random type,
-strength between mild and severe) and implemented. Next: train 3 seeds per model with
-`--train-noise` (objective 3), see CHANGELOG "Next steps".
+strength between mild and severe) and implemented. Noise-trained runs done (3 seeds each): no clean-accuracy cost
+(U-Net 0.590, SegFormer 0.591). Next: their test noise sweep (objective 3), see
+CHANGELOG "Next steps".
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

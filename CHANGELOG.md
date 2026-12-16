@@ -474,6 +474,33 @@ Severe level, IoU kept (% of clean): U-Net vs SegFormer.
   global brightness changes. These are hypotheses for the report's discussion only.
 - This supports the robustness half of the B5 hypothesis (see DECISIONS B5).
 
+### Noisy training: clean test (train-noisy / test-clean cell) and checks (16 Dec 2026)
+3 seeds per model trained with `--train-noise` (DECISIONS F3), commit `121e38d`.
+Logs: `logs/train_noisy_*`, `logs/eval_noisy_*`. Test IoU on CLEAN test images, at
+each run's clean-val threshold, mean +/- std over 3 seeds.
+
+| Model | Clean-trained | Noise-trained | Difference |
+|---|---|---|---|
+| U-Net | 0.5876 +/- 0.0019 | 0.5897 +/- 0.0030 | +0.002 |
+| SegFormer | 0.5929 +/- 0.0017 | 0.5914 +/- 0.0022 | -0.002 |
+
+Per seed (42 / 1 / 2): U-Net 0.5866 / 0.5898 / 0.5927 (best epochs 28 / 30 / 20,
+thresholds 0.6 / 0.6 / 0.5); SegFormer 0.5917 / 0.5934 / 0.5891 (best epochs
+22 / 30 / 24, thresholds 0.5 / 0.5 / 0.6).
+
+- **Noisy training costs no clean accuracy for either model:** both differences are
+  within about one seed standard deviation. The F4 hypothesis that U-Net (BatchNorm)
+  would lose clean accuracy is not supported.
+- **Selecting on clean validation did not cut robustness short (F2 check):** noisy
+  validation IoU at the chosen epoch is within 0.0011 of its value at epoch 30 and of
+  its maximum, for all 6 runs. Noisy validation had flattened by epochs 24-30.
+- Monitor (indicative only; the test sweep is the real measure): noisy validation IoU
+  at the end of training is 0.690-0.694 for U-Net and 0.695-0.697 for SegFormer, close
+  to their clean validation IoU (about 0.699-0.701). For reference, the clean-trained
+  U-Net averaged 0.471 over the same 18 conditions on validation (each condition on
+  every image, so comparable but not identical).
+- Training time: U-Net 51-52 min, SegFormer 100-109 min per run.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -544,8 +571,8 @@ whether to hold out any types or severities.
    Noise sweep done 15 Dec 2026 (objective 2, see Results): SegFormer far more robust
    to grain, bright, dark; equal on stains.
    Noisy-training settings decided 16 Dec 2026 (DECISIONS F3); code done (section 14).
-   **Next:** train 3 seeds per model with `--train-noise`, evaluate, then the test
-   noise sweep (objective 3 and the train-noisy/test-clean cell).
+   Trained and evaluated 16 Dec 2026: no clean-accuracy cost (see Results).
+   **Next:** test noise sweep of the noise-trained runs (objective 3).
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.
