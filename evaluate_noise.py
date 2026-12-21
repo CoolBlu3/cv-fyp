@@ -21,7 +21,8 @@ Works for U-Net and SegFormer runs (model type read from each run's config.json)
 Saves runs/<run>/noise_eval_<split>.json per run and a combined table
 (mean +/- std over runs) in results/noise_<split>_<tag>.{md,csv}, where tag
 defaults to the model type, plus "_noisy" for noise-trained runs (objective 3),
-e.g. results/noise_test_unet_noisy.md. The "clean" row of a noisy-trained table is
+e.g. results/noise_test_unet_noisy.md, and "_no<type>" for leave-one-out runs,
+e.g. results/noise_test_unet_noisy_nostain.md. The "clean" row of a noisy-trained table is
 the train-noisy / test-clean cell.
 """
 import argparse
@@ -116,7 +117,8 @@ def summarise(all_results, split, conds, tag):
         for metric in METRICS:
             values = [r[key][metric] for r in all_results.values()]
             row[f"{metric}_mean"] = float(np.mean(values))
-            row[f"{metric}_std"] = float(np.std(values, ddof=1))  # sample std, as in the baseline tables
+            # Sample std, as in the baseline tables; undefined for a single run
+            row[f"{metric}_std"] = float(np.std(values, ddof=1)) if len(values) > 1 else None
         row["iou_drop"] = clean_iou - row["iou_mean"]
         rows.append(row)
 
@@ -135,8 +137,9 @@ def summarise(all_results, split, conds, tag):
         "|---|---|---|---|---|---|",
     ]
     for row in rows:
+        spread = f" +/- {row['iou_std']:.4f}" if row["iou_std"] is not None else ""
         lines.append(
-            f"| {row['condition']} | {row['iou_mean']:.4f} +/- {row['iou_std']:.4f} "
+            f"| {row['condition']} | {row['iou_mean']:.4f}{spread} "
             f"| {row['iou_drop']:+.4f} | {row['f1_mean']:.4f} "
             f"| {row['precision_mean']:.4f} | {row['recall_mean']:.4f} |"
         )
@@ -160,7 +163,9 @@ def main(args):
     for run in args.runs:
         with open(os.path.join(RUNS_ROOT, run, "config.json")) as f:
             config = json.load(f)
-        kinds.add(model_name_of_run(config) + ("_noisy" if config.get("train_noise") else ""))
+        kinds.add(model_name_of_run(config)
+                  + ("_noisy" if config.get("train_noise") else "")
+                  + (f"_no{config['holdout_noise']}" if config.get("holdout_noise") else ""))
     if len(kinds) > 1:
         raise SystemExit(f"Runs mix {sorted(kinds)}; sweep them separately.")
     tag = args.tag or kinds.pop()

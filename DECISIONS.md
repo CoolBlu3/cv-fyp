@@ -557,6 +557,30 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   generators for training and testing).
 - **Status:** Checked (all three parts).
 
+### F5. Leave-one-out noise training (exploratory): U-Net, 1 seed, 6 runs
+- **Decision:** six extra U-Net runs (seed 42), each trained exactly as in F3 but
+  with one noise type left out (`main.py --train-noise --holdout-noise <type>`), then
+  tested on all 18 conditions. The left-out type is unseen noise for that model.
+  Compared with the clean-trained and all-6-trained U-Net (3-seed means).
+- **Alternatives:** full leave-one-out for both models and 3 seeds (36 runs, about
+  54 h); one split holding out 2 types; no unseen-noise test.
+- **Reason:** objective 3 is in-family (same 6 generators for training and testing),
+  so the obvious question is whether robustness transfers to an unseen noise type.
+  The effects to detect are large (severe stain IoU 0.17 clean-trained vs 0.56
+  all-6-trained) and noise-trained U-Net varies little between seeds (severe std
+  <= 0.011), so one seed can show them. U-Net trains in half the time and had the most
+  to gain, so transfer shows most clearly. Leaving out each type in turn also shows
+  which types protect against which (e.g. shadow/dark vs stain, dark vs bright).
+- **Limitations:** one seed and one model, so this is exploratory. Noisy validation
+  (monitor only) still includes the held-out type; it is not used for selection, so
+  the model never learns from it.
+- **Report section:** Results, generalisation to unseen noise; Limitations.
+- **Draft wording:** *To test whether noise robustness transfers to unseen noise
+  types, six additional U-Net models (one seed) were trained with one noise type left
+  out each, and evaluated on the left-out type.*
+- **Status:** Final (user decision, 21 Dec 2026). Real-world generalisation (CFD
+  zero-shot) is planned separately.
+
 ---
 
 ## Pending decisions

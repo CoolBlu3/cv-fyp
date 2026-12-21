@@ -276,6 +276,18 @@ Settings and reasons: DECISIONS F3 (hypothesis F4, model selection F2).
   as clean training, so the noise does not slow data loading. Expected full runs:
   U-Net about 1 h, SegFormer about 2 h.
 
+### 15. Leave-one-out noise training (`--holdout-noise`, 21 Dec 2026)
+Reasoning: DECISIONS F5.
+- `main.py --train-noise --holdout-noise <type>` trains with the other 5 types only.
+  The run name gets `no<type>_`, e.g. `noisy_nostain_geom_imagenet_cosine_seed42`, and
+  `config.json` records `holdout_noise` and the 5 types used.
+- `evaluate_noise.py`: tables tagged `_no<type>`
+  (e.g. `results/noise_test_unet_noisy_nostain.md`); single-run tables show no +/-.
+- Checks: over 30,000 draws per held-out type, the held-out type is never sampled
+  and the other 5 are used about equally. `--holdout-noise` without `--train-noise`
+  is refused. A 1-epoch end-to-end run (train, evaluate, noise table on validation)
+  worked; its folder and table were deleted.
+
 ---
 
 ## Results
@@ -613,8 +625,8 @@ whether to hold out any types or severities.
    Trained and evaluated 16 Dec 2026: no clean-accuracy cost (see Results).
    Test noise sweep done 21 Dec 2026 (objective 3, see Results): noisy training
    removes almost all degradation for both models, including stains.
-   **Next:** test generalisation beyond the 6 training noise types (CFD zero-shot
-   and/or held-out noise), then report figures.
+   **Next:** leave-one-out noise training, U-Net seed 42, 6 runs (DECISIONS F5,
+   code in section 15); CFD zero-shot (real-world unseen conditions); report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

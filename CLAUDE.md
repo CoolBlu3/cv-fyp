@@ -23,8 +23,8 @@ Noisy-training settings decided 16 Dec 2026 (DECISIONS F3: p 0.5, one random typ
 strength between mild and severe) and implemented. Objective 3 and the fourth cell done for both models (21 Dec 2026):
 noisy training costs no clean accuracy and keeps >=94% of clean IoU under every
 noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (same
-noise generators). Next: unseen-noise / CFD generalisation, then report figures
-(see CHANGELOG "Next steps").
+noise generators). Next: leave-one-out noise training (U-Net, 1 seed, 6 runs,
+DECISIONS F5), CFD zero-shot, then report figures (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.
@@ -53,7 +53,8 @@ noise generators). Next: unseen-noise / CFD generalisation, then report figures
 ## Commands
 - Train: `uv run main.py` (default: U-Net, `--aug geom --scheduler cosine --seed 42`)
 - Train SegFormer: `uv run main.py --model segformer --seed 42` (about 1 h 50 min)
-- Noisy training: add `--train-noise` (run names get a `noisy_` prefix)
+- Noisy training: add `--train-noise` (run names get a `noisy_` prefix); leave one type out with
+  `--holdout-noise <type>` (run names get `no<type>_`)
 - Evaluate: `uv run evaluate.py --run <run_name>`
 - Long runs: wrap in `caffeinate -i`, log with `| tee logs/<name>.log`, use `python -u`.
 

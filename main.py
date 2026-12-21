@@ -175,7 +175,12 @@ def parse_args():
                         "random noise type at a random strength between mild and severe")
     p.add_argument("--noise-p", type=float, default=0.5,
                    help="Probability that a training image gets noise (default 0.5)")
+    p.add_argument("--holdout-noise", choices=NOISE_TYPES, default=None,
+                   help="Leave-one-out: train with the other 5 noise types only, so "
+                        "this type is unseen at test time (needs --train-noise)")
     args = p.parse_args()
+    if args.holdout_noise and not args.train_noise:
+        p.error("--holdout-noise needs --train-noise")
 
     # Fill in the model's standard optimiser recipe (models.RECIPES), so it is
     # written out in full in config.json
@@ -196,6 +201,8 @@ def parse_args():
         prefix = "" if args.model == "unet" else f"{args.model}_"
         if args.train_noise:
             prefix += "noisy_"
+        if args.holdout_noise:
+            prefix += f"no{args.holdout_noise}_"
         args.run_name = (
             f"{prefix}{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
         )
@@ -205,7 +212,10 @@ def parse_args():
 def main(args):
     set_seed(args.seed)
 
-    train_noise = TrainNoise(p=args.noise_p, seed=args.seed) if args.train_noise else None
+    # Noise types used in training: all 6, or 5 with --holdout-noise (leave-one-out)
+    train_types = [t for t in NOISE_TYPES if t != args.holdout_noise]
+    train_noise = (TrainNoise(p=args.noise_p, types=train_types, seed=args.seed)
+                   if args.train_noise else None)
 
     # Each run gets its own folder: config.json, metrics.csv, weights, summary
     config = dict(vars(args))
@@ -306,7 +316,8 @@ def main(args):
     print(f'Starting training ({args.model}, {args.optimizer}, lr {args.lr:g}, '
           f'warm-up {args.warmup_epochs} epoch(s), batch {args.batch_size} x '
           f'{args.accum_steps} = {args.effective_batch_size}, '
-          f'train noise {"p=" + str(args.noise_p) if args.train_noise else "off"})...')
+          f'train noise {"p=" + str(args.noise_p) if args.train_noise else "off"}'
+          f'{", holding out " + args.holdout_noise if args.holdout_noise else ""})...')
     start = time.time()
     step = 0
 
