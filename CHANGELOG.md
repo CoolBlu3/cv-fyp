@@ -501,6 +501,45 @@ thresholds 0.6 / 0.6 / 0.5); SegFormer 0.5917 / 0.5934 / 0.5891 (best epochs
   every image, so comparable but not identical).
 - Training time: U-Net 51-52 min, SegFormer 100-109 min per run.
 
+### Objective 3: noise-trained models on the noisy test set (21 Dec 2026)
+Same frozen catalogue and seeded test noise as objective 2, each run at its clean-val
+threshold, commit `32db912`. Tables: `results/noise_test_unet_noisy.md`,
+`results/noise_test_segformer_noisy.md`; logs `logs/noise_eval_test_*_noisy.log`.
+
+Severe level, test IoU (mean of 3 seeds) and % of the model's own clean IoU kept:
+
+| Training | Model | Clean | Shadow | Stain | Grain | Blur | Dark | Bright | Mean of 6 |
+|---|---|---|---|---|---|---|---|---|---|
+| clean | U-Net | 0.588 | 0.364 (62%) | 0.171 (29%) | 0.217 (37%) | 0.532 (91%) | 0.177 (30%) | 0.081 (14%) | 0.257 |
+| noisy | U-Net | 0.590 | 0.569 (96%) | 0.561 (95%) | 0.575 (98%) | 0.577 (98%) | 0.557 (94%) | 0.589 (100%) | 0.571 |
+| clean | SegFormer | 0.593 | 0.419 (71%) | 0.167 (28%) | 0.537 (91%) | 0.552 (93%) | 0.395 (67%) | 0.402 (68%) | 0.412 |
+| noisy | SegFormer | 0.591 | 0.578 (98%) | 0.578 (98%) | 0.578 (98%) | 0.582 (98%) | 0.574 (97%) | 0.585 (99%) | 0.579 |
+
+Mean test IoU over all 18 noisy conditions: U-Net 0.408 -> 0.582, SegFormer 0.495 -> 0.586.
+Worst condition: U-Net 0.081 -> 0.557, SegFormer 0.167 -> 0.574.
+
+- **Noisy training almost removes the effect of noise for both models.** Every noise
+  type at every level keeps at least 94% of clean IoU (U-Net) and 97% (SegFormer),
+  against 14-93% after clean training.
+- **Stains are fixed:** severe stain IoU 0.171 -> 0.561 (U-Net) and 0.167 -> 0.578
+  (SegFormer). Precision recovers from 0.18 to 0.71, so the models stop mistaking
+  stains for cracks once they have seen stains labelled as background.
+- **Both failure modes disappear:** after noisy training, severe-level precision is
+  0.66-0.73 and recall 0.73-0.79 for every type and both models (clean-trained U-Net:
+  precision down to 0.18, or recall down to 0.08).
+- **The architecture gap mostly closes:** SegFormer's advantage over U-Net, averaged
+  over the 18 conditions, shrinks from 0.087 IoU (clean training) to 0.004 (noisy
+  training). SegFormer stays slightly ahead at severe shadow, stain and dark
+  (+0.009 to +0.017, a few seed standard deviations); U-Net is equal or slightly ahead
+  on bright.
+- Seed-to-seed spread becomes small for both (severe std 0.001-0.011; U-Net severe
+  grain std 0.083 -> 0.011).
+- Combined with the train-noisy/test-clean cell (no clean-accuracy cost), the gain is
+  robustness, not general regularisation.
+- **Main limitation:** training and test noise come from the same 6 generators
+  (different strengths and placements), so this is in-family robustness. Whether it
+  transfers to unseen noise types or real-world conditions is not yet tested.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -572,7 +611,10 @@ whether to hold out any types or severities.
    to grain, bright, dark; equal on stains.
    Noisy-training settings decided 16 Dec 2026 (DECISIONS F3); code done (section 14).
    Trained and evaluated 16 Dec 2026: no clean-accuracy cost (see Results).
-   **Next:** test noise sweep of the noise-trained runs (objective 3).
+   Test noise sweep done 21 Dec 2026 (objective 3, see Results): noisy training
+   removes almost all degradation for both models, including stains.
+   **Next:** test generalisation beyond the 6 training noise types (CFD zero-shot
+   and/or held-out noise), then report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

@@ -13,16 +13,18 @@ Objectives, each for BOTH U-Net and SegFormer:
 3. Robust training: train noisy, test noisy
 Plus (added): train noisy, test clean, to separate robustness from general regularisation.
 
-Status: objectives 1 and 2 done for both models. U-Net clean test IoU 0.588 +/- 0.002 (3 seeds); under
+Status: all objectives (1, 2, 3, fourth cell) done for both models. U-Net clean test IoU 0.588 +/- 0.002 (3 seeds); under
 severe noise 0.08 (bright) to 0.53 (blur), see `results/noise_test_unet.md`.
 Noise catalogue frozen 14 Dec 2026 (6 types x 3 levels) after validation calibration.
 SegFormer (MiT-B2, AdamW, batch 16 x 2) objective 1 done: clean test IoU
 0.593 +/- 0.002 (3 seeds), slightly above U-Net. Objective 2 done for both: SegFormer
 is far more robust to grain/bright/dark, equal on stains (`results/noise_test_*.md`).
 Noisy-training settings decided 16 Dec 2026 (DECISIONS F3: p 0.5, one random type,
-strength between mild and severe) and implemented. Noise-trained runs done (3 seeds each): no clean-accuracy cost
-(U-Net 0.590, SegFormer 0.591). Next: their test noise sweep (objective 3), see
-CHANGELOG "Next steps".
+strength between mild and severe) and implemented. Objective 3 and the fourth cell done for both models (21 Dec 2026):
+noisy training costs no clean accuracy and keeps >=94% of clean IoU under every
+noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (same
+noise generators). Next: unseen-noise / CFD generalisation, then report figures
+(see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

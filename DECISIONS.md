@@ -549,9 +549,13 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
      has BatchNorm).
 - **Outcome, part 3 (16 Dec 2026):** not supported. Clean test IoU after noisy
   training: U-Net 0.590 +/- 0.003 (clean-trained 0.588), SegFormer 0.591 +/- 0.002
-  (clean-trained 0.593); both changes are within seed noise. Parts 1 and 2 await the
-  test noise sweep.
-- **Status:** Hypothesis; part 3 checked.
+  (clean-trained 0.593); both changes are within seed noise.
+- **Outcome, parts 1 and 2 (21 Dec 2026):** supported, more strongly than expected.
+  Mean IoU over the 18 test conditions: U-Net 0.408 -> 0.582, SegFormer 0.495 -> 0.586;
+  U-Net gains more, and the architecture gap shrinks from 0.087 to 0.004. Severe stain
+  IoU 0.17 -> 0.56 (U-Net) and 0.58 (SegFormer). In-family result only (same noise
+  generators for training and testing).
+- **Status:** Checked (all three parts).
 
 ---
 
