@@ -552,6 +552,44 @@ Worst condition: U-Net 0.081 -> 0.557, SegFormer 0.167 -> 0.574.
   (different strengths and placements), so this is in-family robustness. Whether it
   transfers to unseen noise types or real-world conditions is not yet tested.
 
+### Leave-one-out noise training: unseen noise types (22 Dec 2026, U-Net, seed 42)
+Six U-Net runs, each trained as in objective 3 but with one noise type left out
+(`--holdout-noise`), commit `c760e69`, then tested on all 18 conditions at their
+clean-val threshold. Tables: `results/noise_test_unet_noisy_no<type>.md`; logs
+`logs/*_noisy_no<type>_*.log`. Exploratory (1 seed, DECISIONS F5). Compared with the
+clean-trained and all-6-trained U-Net of the same seed (42).
+
+Test IoU on the **left-out** type (clean-trained / trained without it / trained on all 6):
+
+| Left out | Mild | Medium | Severe |
+|---|---|---|---|
+| shadow | 0.576 / 0.587 / 0.586 | 0.521 / 0.568 / 0.585 | 0.373 / **0.507** / 0.573 |
+| stain | 0.565 / 0.564 / 0.584 | 0.365 / 0.382 / 0.579 | 0.174 / **0.184** / 0.558 |
+| grain | 0.525 / 0.538 / 0.592 | 0.419 / 0.431 / 0.593 | 0.262 / **0.251** / 0.581 |
+| blur | 0.585 / 0.591 / 0.588 | 0.582 / 0.570 / 0.589 | 0.534 / **0.462** / 0.580 |
+| dark | 0.532 / 0.564 / 0.586 | 0.353 / 0.495 / 0.578 | 0.167 / **0.389** / 0.559 |
+| bright | 0.532 / 0.557 / 0.586 | 0.308 / 0.411 / 0.591 | 0.080 / **0.206** / 0.589 |
+
+- **Transfer to an unseen type is partial at best.** No left-out type reaches the
+  all-6 level at severe. Share of the clean-to-all-6 gap closed at severe: shadow
+  67%, dark 57%, bright 25%, stain 3%, grain about 0%.
+- **Related noise helps, unrelated noise does not.** Shadow, dark and bright all
+  change brightness, and each gains a lot from training on the others (e.g. severe
+  dark 0.167 -> 0.389). Stains and grain are unlike anything else in the set and get
+  essentially no benefit: these must be seen in training.
+- **Blur gets worse without blur training:** severe blur 0.534 (clean-trained) ->
+  0.462, mainly lost recall (0.75 -> 0.59). Training on the other 5 noises seems to
+  make the model rely more on sharp edges. One seed only, but the drop (0.07) is far
+  larger than seed spread (std 0.002), so it is probably real.
+- **Leaving one type out does not hurt the other five:** mean IoU over the other 15
+  conditions is within 0.004 of the all-6 model for every run (largest single drop
+  0.013, bright/severe without grain).
+- **No clean-accuracy cost:** clean test IoU 0.585-0.591 for all six runs (clean-trained
+  0.586, all-6 0.587, seed 42).
+- **Meaning for the report:** objective 3's robustness is mostly specific to the noise
+  types used in training, with some transfer between similar types (lighting
+  changes). It should be described as in-family robustness, not general robustness.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -625,8 +663,9 @@ whether to hold out any types or severities.
    Trained and evaluated 16 Dec 2026: no clean-accuracy cost (see Results).
    Test noise sweep done 21 Dec 2026 (objective 3, see Results): noisy training
    removes almost all degradation for both models, including stains.
-   **Next:** leave-one-out noise training, U-Net seed 42, 6 runs (DECISIONS F5,
-   code in section 15); CFD zero-shot (real-world unseen conditions); report figures.
+   Leave-one-out done 22 Dec 2026 (DECISIONS F5, see Results): transfer to an unseen
+   type is partial for lighting noises and absent for stains and grain; blur gets worse.
+   **Next:** CFD zero-shot (real-world unseen conditions); report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

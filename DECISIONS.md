@@ -580,6 +580,20 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   out each, and evaluated on the left-out type.*
 - **Status:** Final (user decision, 21 Dec 2026). Real-world generalisation (CFD
   zero-shot) is planned separately.
+- **Note:** compared with the clean-trained and all-6 U-Net of the same seed (42)
+  rather than 3-seed means, so all runs are like for like (seed-42 values are within
+  0.01 of the 3-seed means).
+- **Outcome (22 Dec 2026, CHANGELOG Results "Leave-one-out"):** transfer is partial
+  and depends on similarity. Severe-level gap closed: shadow 67%, dark 57%, bright 25%
+  (the lighting family helps itself); stain 3%, grain about 0% (no transfer). Blur got
+  worse than clean training (0.534 -> 0.462, recall loss). Leaving a type out does not
+  hurt the other five or clean accuracy.
+- **Draft wording (results):** *Robustness transferred only partly to unseen noise
+  types. Held-out lighting changes (shadow, dark, bright) recovered 25-67% of the gap
+  between clean and full noisy training, whereas stains and sensor grain recovered
+  almost none, and a model trained without blur became less robust to blur than the
+  clean-trained model. The robustness gained in objective 3 is therefore largely
+  specific to the noise types seen during training.*
 
 ---
 

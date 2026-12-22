@@ -23,8 +23,9 @@ Noisy-training settings decided 16 Dec 2026 (DECISIONS F3: p 0.5, one random typ
 strength between mild and severe) and implemented. Objective 3 and the fourth cell done for both models (21 Dec 2026):
 noisy training costs no clean accuracy and keeps >=94% of clean IoU under every
 noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (same
-noise generators). Next: leave-one-out noise training (U-Net, 1 seed, 6 runs,
-DECISIONS F5), CFD zero-shot, then report figures (see CHANGELOG "Next steps").
+noise generators). Leave-one-out done (U-Net, seed 42, 22 Dec 2026, DECISIONS F5):
+partial transfer between lighting noises, none for stains/grain, blur gets worse.
+Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

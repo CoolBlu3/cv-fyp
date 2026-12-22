@@ -1,0 +1,23 @@
+Using device: mps
+Weights: runs/noisy_nostain_geom_imagenet_cosine_seed42/best_model.pth (unet)
+
+Validation (348 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.6976 |  0.8219 |  0.7959 |  0.8496
+ 0.40 |  0.6986 |  0.8226 |  0.8064 |  0.8394
+ 0.50 |  0.6987 |  0.8226 |  0.8156 |  0.8298
+ 0.60 |  0.6980 |  0.8221 |  0.8248 |  0.8194
+ 0.70 |  0.6959 |  0.8207 |  0.8351 |  0.8068
+
+Best threshold on validation (by IoU): 0.5
+
+Test (1124 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.5880 |  0.7405 |  0.6970 |  0.7898
+ 0.40 |  0.5886 |  0.7410 |  0.7077 |  0.7775
+ 0.50 |  0.5883 |  0.7408 |  0.7171 |  0.7661
+ 0.60 |  0.5874 |  0.7401 |  0.7266 |  0.7541
+ 0.70 |  0.5855 |  0.7386 |  0.7376 |  0.7395
+
+FINAL TEST RESULT @ threshold 0.5: IoU 0.5883 | F1 0.7408 | Precision 0.7171 | Recall 0.7661
+Saved runs/noisy_nostain_geom_imagenet_cosine_seed42/eval_results.json
