@@ -2,8 +2,8 @@
 
 Record of code changes and results, by date. The reasoning behind design decisions,
 with draft report wording, is in `DECISIONS.md`.
-Latest update: 13 Dec 2026
-(project status, noise pipeline plan and draft noise catalogue added).
+Latest update: 22 Dec 2026
+(leave-one-out, blur-left-out seeds and grain-only results; project status refreshed).
 
 ---
 
@@ -672,18 +672,33 @@ for training):
 
 ---
 
-## Project status (13 Dec 2026)
+## Project status (22 Dec 2026)
+
+Test IoU, mean +/- std over 3 seeds. Details in Results.
 
 | Objective | U-Net | SegFormer |
 |---|---|---|
-| 1. Clean baseline (train clean, test clean) | Done: test IoU 0.588 +/- 0.002 | Not started |
-| 2. Noise degradation (train clean, test noisy) | Not started | Not started |
-| 3. Robust training (train noisy, test noisy) | Not started | Not started |
-| Added: train noisy, test clean | Not started | Not started |
+| 1. Clean baseline (train clean, test clean) | Done: 0.588 +/- 0.002 | Done: 0.593 +/- 0.002 |
+| 2. Noise degradation (train clean, test noisy) | Done: mean of 18 conditions 0.408; severe 0.08 (bright) to 0.53 (blur) | Done: mean 0.495; far more robust to grain/bright/dark, equal on stains |
+| 3. Robust training (train noisy, test noisy) | Done: mean 0.582, >=94% of clean IoU everywhere | Done: mean 0.586, >=97% of clean IoU everywhere |
+| Added: train noisy, test clean | Done: 0.590 +/- 0.003 (no cost) | Done: 0.591 +/- 0.002 (no cost) |
+| Extra: leave-one-out (unseen noise type) | Done (1 seed; blur 3 seeds): partial transfer within lighting noises, none for stain/grain, blur worse | Not planned |
+| Extra: grain-only training | Done (1 seed): fixes grain, ~10% transfer to the rest | Not planned |
+
+Still to do: CFD zero-shot (real images, unseen dataset), report figures.
 
 ---
 
-## Noise pipeline plan (agreed direction, not yet built)
+## Noise pipeline plan (13 Dec 2026, kept for history: now built)
+
+**Status (22 Dec 2026):** all of this was built; see Changes sections 10, 12 and 14
+and DECISIONS E and F. Differences from the plan: the final catalogue has 6 types
+(shadow, stain, grain, blur, dark, bright), each at 3 levels, frozen 14 Dec 2026;
+compression, `ISONoise` and `MotionBlur` were dropped; shadows and stains are custom
+OpenCV transforms (Albumentations' `RandomShadow`/`Spatter` were not realistic);
+noisy training uses p 0.5, one random type, strength between mild and severe (F3);
+held-out types were tested afterwards as leave-one-out (F5). The original plan
+follows unchanged.
 
 1. **Noise catalogue, `noise.py`:** `build_noise(type, severity)` returns an
    image-only Albumentations transform; masks are never changed. Fixed,
