@@ -25,7 +25,7 @@ noisy training costs no clean accuracy and keeps >=94% of clean IoU under every
 noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (same
 noise generators). Leave-one-out done (U-Net, seed 42, 22 Dec 2026, DECISIONS F5):
 partial transfer between lighting noises, none for stains/grain, blur gets worse.
-Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
+Next: blur-left-out seeds 1-2 and grain-only run (DECISIONS F6), CFD zero-shot, then report figures (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.
@@ -55,7 +55,7 @@ Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
 - Train: `uv run main.py` (default: U-Net, `--aug geom --scheduler cosine --seed 42`)
 - Train SegFormer: `uv run main.py --model segformer --seed 42` (about 1 h 50 min)
 - Noisy training: add `--train-noise` (run names get a `noisy_` prefix); leave one type out with
-  `--holdout-noise <type>` (run names get `no<type>_`)
+  `--holdout-noise <type>` (run names get `no<type>_`); train on one type only with `--only-noise <type>` (`only<type>_`)
 - Evaluate: `uv run evaluate.py --run <run_name>`
 - Long runs: wrap in `caffeinate -i`, log with `| tee logs/<name>.log`, use `python -u`.
 

@@ -178,9 +178,16 @@ def parse_args():
     p.add_argument("--holdout-noise", choices=NOISE_TYPES, default=None,
                    help="Leave-one-out: train with the other 5 noise types only, so "
                         "this type is unseen at test time (needs --train-noise)")
+    p.add_argument("--only-noise", choices=NOISE_TYPES, default=None,
+                   help="Single-type training: train with this noise type only, so the "
+                        "other 5 are unseen at test time (needs --train-noise)")
     args = p.parse_args()
     if args.holdout_noise and not args.train_noise:
         p.error("--holdout-noise needs --train-noise")
+    if args.only_noise and not args.train_noise:
+        p.error("--only-noise needs --train-noise")
+    if args.only_noise and args.holdout_noise:
+        p.error("use --only-noise or --holdout-noise, not both")
 
     # Fill in the model's standard optimiser recipe (models.RECIPES), so it is
     # written out in full in config.json
@@ -203,6 +210,8 @@ def parse_args():
             prefix += "noisy_"
         if args.holdout_noise:
             prefix += f"no{args.holdout_noise}_"
+        if args.only_noise:
+            prefix += f"only{args.only_noise}_"
         args.run_name = (
             f"{prefix}{args.aug}_{args.encoder_weights}_{args.scheduler}_seed{args.seed}"
         )
@@ -212,8 +221,12 @@ def parse_args():
 def main(args):
     set_seed(args.seed)
 
-    # Noise types used in training: all 6, or 5 with --holdout-noise (leave-one-out)
-    train_types = [t for t in NOISE_TYPES if t != args.holdout_noise]
+    # Noise types used in training: all 6, 5 with --holdout-noise (leave-one-out),
+    # or 1 with --only-noise (single-type training)
+    if args.only_noise:
+        train_types = [args.only_noise]
+    else:
+        train_types = [t for t in NOISE_TYPES if t != args.holdout_noise]
     train_noise = (TrainNoise(p=args.noise_p, types=train_types, seed=args.seed)
                    if args.train_noise else None)
 
@@ -317,7 +330,8 @@ def main(args):
           f'warm-up {args.warmup_epochs} epoch(s), batch {args.batch_size} x '
           f'{args.accum_steps} = {args.effective_batch_size}, '
           f'train noise {"p=" + str(args.noise_p) if args.train_noise else "off"}'
-          f'{", holding out " + args.holdout_noise if args.holdout_noise else ""})...')
+          f'{", holding out " + args.holdout_noise if args.holdout_noise else ""}'
+          f'{", only " + args.only_noise if args.only_noise else ""})...')
     start = time.time()
     step = 0
 

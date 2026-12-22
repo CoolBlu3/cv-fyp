@@ -595,6 +595,31 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   clean-trained model. The robustness gained in objective 3 is therefore largely
   specific to the noise types seen during training.*
 
+### F6. Follow-ups to leave-one-out: blur seeds and grain-only training (exploratory)
+- **Decision:** (a) two more seeds (1, 2) of the blur-left-out U-Net, so the
+  "worse than clean training" blur result rests on 3 seeds; (b) one U-Net run trained
+  with grain only (`--train-noise --only-noise grain`, seed 42, same p 0.5 and strength
+  range as F3), tested on all 18 conditions.
+- **Alternatives:** more seeds for the grain- and stain-left-out runs (not needed:
+  their claim, no transfer, holds whatever the exact value, since they stay ~0.37
+  below the all-6 model); grain-only at Rusak et al.'s best strength (sigma 0.5),
+  which is unrealistic for road images and would need tuning on validation.
+- **Reason:** (a) the blur claim depends on the sign of one single-seed difference
+  (-0.072, far above clean-trained seed std 0.002, but the spread of left-out models is
+  unknown). (b) Answers "why not just add Gaussian noise?": Rusak et al. (2020,
+  arXiv 2001.06057) report that Gaussian-noise training transfers to blur, pixelate and
+  JPEG on ImageNet-C, but not to brightness or contrast (their Table 9), and only at
+  strong noise (best sigma ~0.5, little gain at 0.08-0.12; their Fig. 2). Our grain
+  (sigma 0.04-0.15, same [0,1] scale) is realistic but weaker, so this is not a
+  replication of their method. Complements leave-one-out: 1 type -> 5 unseen.
+- **Limitations:** one seed for grain-only; classification results (Rusak) may not
+  carry over to thin-structure segmentation.
+- **Draft wording:** *To test whether a single generic noise is enough, one U-Net
+  was trained with sensor grain only, at the catalogue's realistic strengths, and
+  evaluated on all noise types. Rusak et al. (2020) found that Gaussian noise training
+  transfers to blur but not to brightness changes, and only at strong noise levels.*
+- **Status:** Final (user decision, 22 Dec 2026). Catalogue unchanged.
+
 ---
 
 ## Pending decisions

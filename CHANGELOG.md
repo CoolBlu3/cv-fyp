@@ -290,6 +290,19 @@ Reasoning: DECISIONS F5.
 
 ---
 
+### 16. Single-type noise training (`--only-noise`, 22 Dec 2026)
+- `main.py --train-noise --only-noise <type>` trains with one noise type only (same
+  p and strength range as section 14); run names get `only<type>_`, e.g.
+  `noisy_onlygrain_geom_imagenet_cosine_seed42`. Refused without `--train-noise` or
+  together with `--holdout-noise`.
+- `evaluate_noise.py` tags these tables `_only<type>` and will not mix them with others.
+- Checked: parsing, run names, and that about 50% of images get grain, the rest none.
+  For the grain-only and extra blur-seed runs (DECISIONS F6).
+- `evaluate_noise.py --reuse`: runs that already have results for the split are read
+  from their saved JSON instead of swept again, so seeds can be added to a table
+  without re-running the test split on old runs. Checked: rebuilding the seed-42
+  `noblur` table with `--reuse` gives an identical file.
+
 ## Results
 
 All results: U-Net ResNet34 (ImageNet), Dice+BCE, Adam lr 2e-4, 30 epochs, batch 32,
@@ -665,7 +678,8 @@ whether to hold out any types or severities.
    removes almost all degradation for both models, including stains.
    Leave-one-out done 22 Dec 2026 (DECISIONS F5, see Results): transfer to an unseen
    type is partial for lighting noises and absent for stains and grain; blur gets worse.
-   **Next:** CFD zero-shot (real-world unseen conditions); report figures.
+   **Next:** blur-left-out seeds 1-2 and grain-only run (DECISIONS F6, section 16);
+   CFD zero-shot (real-world unseen conditions); report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

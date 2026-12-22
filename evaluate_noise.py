@@ -22,7 +22,8 @@ Saves runs/<run>/noise_eval_<split>.json per run and a combined table
 (mean +/- std over runs) in results/noise_<split>_<tag>.{md,csv}, where tag
 defaults to the model type, plus "_noisy" for noise-trained runs (objective 3),
 e.g. results/noise_test_unet_noisy.md, and "_no<type>" for leave-one-out runs,
-e.g. results/noise_test_unet_noisy_nostain.md. The "clean" row of a noisy-trained table is
+e.g. results/noise_test_unet_noisy_nostain.md, and "_only<type>" for
+single-type runs, e.g. results/noise_test_unet_noisy_onlygrain.md. The "clean" row of a noisy-trained table is
 the train-noisy / test-clean cell.
 """
 import argparse
@@ -65,6 +66,10 @@ def parse_args():
                         "plus '_noisy' for noise-trained runs")
     p.add_argument("--force", action="store_true",
                    help="Allow overwriting existing test results")
+    p.add_argument("--reuse", action="store_true",
+                   help="Runs that already have results for this split are read from "
+                        "their saved JSON instead of swept again (e.g. to add seeds to a "
+                        "table without re-running the test split)")
     return p.parse_args()
 
 
@@ -165,14 +170,17 @@ def main(args):
             config = json.load(f)
         kinds.add(model_name_of_run(config)
                   + ("_noisy" if config.get("train_noise") else "")
-                  + (f"_no{config['holdout_noise']}" if config.get("holdout_noise") else ""))
+                  + (f"_no{config['holdout_noise']}" if config.get("holdout_noise") else "")
+                  + (f"_only{config['only_noise']}" if config.get("only_noise") else ""))
     if len(kinds) > 1:
         raise SystemExit(f"Runs mix {sorted(kinds)}; sweep them separately.")
     tag = args.tag or kinds.pop()
 
-    if args.split == "test" and not args.force:
-        existing = [r for r in args.runs
-                    if os.path.exists(os.path.join(RUNS_ROOT, r, out_name))]
+    existing = [r for r in args.runs
+                if os.path.exists(os.path.join(RUNS_ROOT, r, out_name))]
+    if args.reuse and args.force:
+        raise SystemExit("Use --reuse or --force, not both.")
+    if args.split == "test" and not args.force and not args.reuse:
         if existing:
             raise SystemExit(f"Test noise results already exist for {existing}. "
                              "The test split is run once; use --force to overwrite.")
@@ -181,6 +189,16 @@ def main(args):
           f"x {len(args.runs)} runs")
     all_results = {}
     for run in args.runs:
+        if args.reuse and run in existing:
+            with open(os.path.join(RUNS_ROOT, run, out_name)) as f:
+                saved = json.load(f)
+            keys = ["clean" if s is None else f"{t}/{s}" for t, s in conds]
+            missing = [k for k in keys if k not in saved["results"]]
+            if missing:
+                raise SystemExit(f"{run}: saved results lack {missing}")
+            all_results[run] = {k: saved["results"][k] for k in keys}
+            print(f"\n{run}: reusing saved {out_name}", flush=True)
+            continue
         print(f"\n{run}", flush=True)
         threshold, results = sweep_run(run, split_dir, conds, device)
         all_results[run] = results
