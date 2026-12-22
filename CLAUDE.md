@@ -26,7 +26,11 @@ noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (sam
 noise generators). Leave-one-out done (U-Net, seed 42, 22 Dec 2026, DECISIONS F5):
 partial transfer between lighting noises, none for stains/grain, blur gets worse
 (confirmed over 3 seeds). Grain-only training fixes grain, transfers little (DECISIONS F6).
-Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
+SegFormer follow-ups (DECISIONS F7, 1 seed): blur not harmed when left out; grain-only
+transfers to bright/shadow (U-Net: blur/dark), so transfer is architecture-dependent.
+CFD zero-shot done (DECISIONS G1): U-Net clean 0.380, noisy 0.427; SegFormer 0.323 /
+0.322 (U-Net ahead on CFD; noisy training helps U-Net only).
+Next: report figures (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

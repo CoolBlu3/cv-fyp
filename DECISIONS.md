@@ -654,6 +654,17 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Draft wording:** *To check whether these effects are specific to the CNN, the
   blur-excluded and grain-only settings were repeated once with SegFormer.*
 - **Status:** Final (user decision, 22 Dec 2026).
+- **Outcome (22 Dec 2026, commit `cd0fd7a`):** (a) severe blur 0.557, the same as
+  SegFormer clean-trained (0.552 +/- 0.009), so leaving blur out does not harm
+  SegFormer, unlike U-Net (0.470 vs 0.532). (b) Grain only fixes grain (0.585) and
+  gains on bright (+0.07) and shadow (+0.03), not on blur, dark or stains; U-Net
+  instead gained on blur and dark. Clean IoU unchanged (0.590, 0.594). Both one
+  seed: exploratory.
+- **Draft wording (results):** *For SegFormer, excluding blur from training did not
+  reduce blur robustness below the clean-trained level, and grain-only training
+  transferred mainly to the lighting corruptions rather than to blur. Transfer to
+  unseen corruption types therefore appears to depend on the architecture, although
+  these runs used a single seed.*
 
 ## G. Zero-shot test on a second dataset
 
@@ -681,7 +692,20 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   of the CrackForest dataset (CFD), using the threshold chosen on CRACK500
   validation. Predictions were resized to CFD's native resolution and scored with the
   same strict pixel-level metrics.*
-- **Status:** Final for strict metrics; tolerance metric and image tags pending.
+- **Status:** Final for strict metrics; tolerance metric optional, not yet done.
+- **Outcome (22 Dec 2026, commit `cd0fd7a`, tags commit `d472f9d`):** IoU (3 seeds)
+  U-Net clean 0.380 +/- 0.022, noisy 0.427 +/- 0.008 (every noisy seed above every
+  clean seed; gain is recall, 0.51 -> 0.59); SegFormer clean 0.323 +/- 0.009, noisy
+  0.322 +/- 0.013. U-Net beats SegFormer on CFD although SegFormer was slightly
+  better on CRACK500. Stained images (12) show the same pattern; the shadow tag has
+  one image only. Hypothesis (untested): SegFormer's 1/4-resolution output loses
+  CFD's 2-4 px cracks.
+- **Draft wording (results):** *On CFD, all models scored lower than on CRACK500
+  (IoU 0.32-0.43), partly because CFD's annotations are much thinner. Noise-augmented
+  training improved U-Net's IoU from 0.380 to 0.427, mainly through higher recall,
+  whereas SegFormer was unchanged (0.323 vs 0.322). Unlike on CRACK500, U-Net
+  outperformed SegFormer, which may reflect SegFormer's lower output resolution
+  on very thin cracks.*
 
 - ~~SegFormer recipe and size~~ Done 14 Dec 2026 (B5, B6).
 - ~~SegFormer batch size~~ Done 14 Dec 2026 (B8).

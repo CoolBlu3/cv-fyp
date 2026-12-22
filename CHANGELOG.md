@@ -2,8 +2,8 @@
 
 Record of code changes and results, by date. The reasoning behind design decisions,
 with draft report wording, is in `DECISIONS.md`.
-Latest update: 22 Dec 2026
-(leave-one-out, blur-left-out seeds and grain-only results; project status refreshed).
+Latest update: 23 Dec 2026
+(CFD zero-shot results; SegFormer blur-left-out and grain-only results).
 
 ---
 
@@ -676,6 +676,71 @@ for training):
   the specific road conditions; each condition (especially stains and over-exposure)
   has to be in training.
 
+### CFD zero-shot: real images from an unseen dataset (22 Dec 2026, DECISIONS G1)
+Commit `cd0fd7a`. 12 main runs, no retraining, 118 labelled CFD images, strict
+pixel-exact metrics at 480x320, each run at its CRACK500 clean-val threshold.
+Table `results/cfd_test.md`; per-image counts in `runs/<run>/cfd_eval.json`.
+
+| Model | Seed 42 | Seed 1 | Seed 2 | CFD IoU mean +/- std | Precision | Recall | CRACK500 test IoU |
+|---|---|---|---|---|---|---|---|
+| U-Net, clean-trained | 0.387 | 0.398 | 0.355 | 0.380 +/- 0.022 | 0.61 | 0.51 | 0.588 |
+| U-Net, noisy-trained | 0.419 | 0.435 | 0.426 | **0.427 +/- 0.008** | 0.61 | 0.59 | 0.590 |
+| SegFormer, clean-trained | 0.313 | 0.328 | 0.328 | 0.323 +/- 0.009 | 0.54 | 0.45 | 0.593 |
+| SegFormer, noisy-trained | 0.308 | 0.330 | 0.329 | 0.322 +/- 0.013 | 0.55 | 0.44 | 0.591 |
+
+- **Noisy training helps U-Net on real unseen images** (+0.047 IoU): every noisy seed
+  is above every clean seed. The gain is recall (0.51 -> 0.59) at equal precision.
+  On CRACK500 clean test, noisy training made no difference, so this is the first
+  gain outside our own synthetic noise. 3 seeds: report as "suggests".
+- **SegFormer gains nothing from noisy training on CFD** (0.323 vs 0.322).
+- **The ranking flips:** SegFormer was slightly ahead on CRACK500 but is clearly
+  behind U-Net on CFD (0.32 vs 0.38-0.43), mainly from lower recall.
+  Possible reason (untested hypothesis): CFD labels are 2-4 px wide, and SegFormer
+  predicts at 1/4 resolution, so very thin cracks may be smoothed away; U-Net decodes
+  at full resolution.
+- **Scores are low for all models** (0.32-0.43 vs about 0.59): thin labels, some
+  cracks only partly labelled, strict metric, different camera and roads.
+- **Per tag** (`data/cfd_tags.csv`, commit `d472f9d`: 105 clean, 12 stain, 1 shadow;
+  no image was tagged `marking`): stained photos follow the same pattern (U-Net 0.420
+  -> 0.455; SegFormer 0.341 -> 0.345). The shadow row is one image: not interpretable.
+
+### SegFormer follow-ups: blur left out and grain only (22 Dec 2026, seed 42, DECISIONS F7)
+Commit `cd0fd7a` (clean), 30 epochs each. Tables
+`results/noise_test_segformer_noisy_noblur.md` and
+`results/noise_test_segformer_noisy_onlygrain.md`. Clean test IoU 0.590 (no blur)
+and 0.594 (grain only).
+
+**Blur left out** (severe blur IoU; U-Net 3 seeds, SegFormer 1 seed for the left-out run):
+
+| Severe blur | U-Net | SegFormer |
+|---|---|---|
+| Clean-trained | 0.532 +/- 0.002 | 0.552 +/- 0.009 |
+| Blur left out | **0.470 +/- 0.036 (worse)** | 0.557 (same) |
+| All 6 | 0.577 +/- 0.006 | 0.582 +/- 0.002 |
+
+- SegFormer is **not harmed** by training on the other five types: severe blur stays
+  at the clean-trained level (no help either). The U-Net blur loss is CNN-specific
+  in these runs. The other 15 noisy conditions are 0.576-0.592, matching all-6.
+
+**Grain only** (severe IoU; clean-trained and all-6 are 3-seed means):
+
+| Severe | Clean-trained | Grain only | All 6 | U-Net grain-only change |
+|---|---|---|---|---|
+| grain (trained) | 0.537 +/- 0.011 | **0.585** | 0.578 | fixed |
+| bright | 0.402 +/- 0.014 | **0.473** (+0.07) | 0.585 | none |
+| shadow | 0.419 +/- 0.005 | **0.448** (+0.03) | 0.578 | within seed noise |
+| blur | 0.552 +/- 0.009 | 0.543 | 0.582 | +0.02 |
+| dark | 0.395 +/- 0.017 | 0.386 | 0.574 | +0.09 |
+| stain | 0.167 +/- 0.004 | 0.173 | 0.578 | none |
+
+- Grain is fixed for SegFormer too, with no clean cost.
+- **Transfer goes to different types than in U-Net:** SegFormer gains on bright and
+  shadow (lighting), not on blur or dark; U-Net gained on blur and dark, not bright
+  (the Rusak et al. pattern). One seed: exploratory.
+- **Meaning for the report:** training on all 6 types works for both architectures,
+  but transfer to unseen noise types (and to a new dataset, see CFD) depends on the
+  architecture.
+
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
   roughly 0.2 compared with crack-class IoU. Others use a 2-pixel tolerance.
@@ -694,7 +759,7 @@ for training):
 
 ---
 
-## Project status (22 Dec 2026)
+## Project status (23 Dec 2026)
 
 Test IoU, mean +/- std over 3 seeds. Details in Results.
 
@@ -704,10 +769,11 @@ Test IoU, mean +/- std over 3 seeds. Details in Results.
 | 2. Noise degradation (train clean, test noisy) | Done: mean of 18 conditions 0.408; severe 0.08 (bright) to 0.53 (blur) | Done: mean 0.495; far more robust to grain/bright/dark, equal on stains |
 | 3. Robust training (train noisy, test noisy) | Done: mean 0.582, >=94% of clean IoU everywhere | Done: mean 0.586, >=97% of clean IoU everywhere |
 | Added: train noisy, test clean | Done: 0.590 +/- 0.003 (no cost) | Done: 0.591 +/- 0.002 (no cost) |
-| Extra: leave-one-out (unseen noise type) | Done (1 seed; blur 3 seeds): partial transfer within lighting noises, none for stain/grain, blur worse | Not planned |
-| Extra: grain-only training | Done (1 seed): fixes grain, ~10% transfer to the rest | Not planned |
+| Extra: leave-one-out (unseen noise type) | Done (1 seed; blur 3 seeds): partial transfer within lighting noises, none for stain/grain, blur worse | Blur only (1 seed): blur not harmed |
+| Extra: grain-only training | Done (1 seed): fixes grain; small gains on blur, dark | Done (1 seed): fixes grain; small gains on bright, shadow |
+| Extra: CFD zero-shot (unseen dataset) | Done: clean 0.380 +/- 0.022, noisy 0.427 +/- 0.008 | Done: clean 0.323 +/- 0.009, noisy 0.322 +/- 0.013 |
 
-Still to do: CFD zero-shot (real images, unseen dataset), report figures.
+Still to do: report figures; optional tolerance metric for CFD.
 
 ---
 
@@ -768,8 +834,11 @@ whether to hold out any types or severities.
    type is partial for lighting noises and absent for stains and grain; blur gets worse.
    Follow-ups done 22 Dec 2026 (DECISIONS F6, see Results): blur drop confirmed over
    3 seeds; grain-only training fixes grain but transfers little.
-   **Next:** CFD zero-shot (real-world unseen conditions); SegFormer blur-left-out
-   and grain-only runs (DECISIONS F7); report figures.
+   CFD zero-shot done 22 Dec 2026 (DECISIONS G1, see Results): noisy training helps
+   U-Net (+0.047) but not SegFormer; U-Net beats SegFormer on CFD.
+   SegFormer follow-ups done 22 Dec 2026 (DECISIONS F7): blur not harmed when left
+   out; grain-only transfers to bright/shadow instead of blur/dark.
+   **Next:** report figures; optional CFD tolerance metric.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
-6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.
+6. Later: ~~zero-shot evaluation on CFD~~ (done 22 Dec 2026); noise severity sweeps; tests; README.
