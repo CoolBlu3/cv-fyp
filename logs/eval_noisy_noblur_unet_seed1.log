@@ -1,0 +1,23 @@
+Using device: mps
+Weights: runs/noisy_noblur_geom_imagenet_cosine_seed1/best_model.pth (unet)
+
+Validation (348 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.6948 |  0.8199 |  0.7844 |  0.8589
+ 0.40 |  0.6967 |  0.8213 |  0.7947 |  0.8496
+ 0.50 |  0.6974 |  0.8217 |  0.8036 |  0.8407
+ 0.60 |  0.6974 |  0.8217 |  0.8124 |  0.8312
+ 0.70 |  0.6964 |  0.8211 |  0.8223 |  0.8198
+
+Best threshold on validation (by IoU): 0.5
+
+Test (1124 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.5907 |  0.7427 |  0.6910 |  0.8027
+ 0.40 |  0.5918 |  0.7435 |  0.7014 |  0.7911
+ 0.50 |  0.5920 |  0.7437 |  0.7105 |  0.7802
+ 0.60 |  0.5916 |  0.7434 |  0.7196 |  0.7689
+ 0.70 |  0.5903 |  0.7424 |  0.7299 |  0.7552
+
+FINAL TEST RESULT @ threshold 0.5: IoU 0.5920 | F1 0.7437 | Precision 0.7105 | Recall 0.7802
+Saved runs/noisy_noblur_geom_imagenet_cosine_seed1/eval_results.json

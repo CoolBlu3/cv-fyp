@@ -586,7 +586,8 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 - **Outcome (22 Dec 2026, CHANGELOG Results "Leave-one-out"):** transfer is partial
   and depends on similarity. Severe-level gap closed: shadow 67%, dark 57%, bright 25%
   (the lighting family helps itself); stain 3%, grain about 0% (no transfer). Blur got
-  worse than clean training (0.534 -> 0.462, recall loss). Leaving a type out does not
+  worse than clean training (0.534 -> 0.462, recall loss; confirmed over 3 seeds in F6:
+  0.470 +/- 0.036 vs 0.532 +/- 0.002). Leaving a type out does not
   hurt the other five or clean accuracy.
 - **Draft wording (results):** *Robustness transferred only partly to unseen noise
   types. Held-out lighting changes (shadow, dark, bright) recovered 25-67% of the gap
@@ -619,6 +620,20 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   evaluated on all noise types. Rusak et al. (2020) found that Gaussian noise training
   transfers to blur but not to brightness changes, and only at strong noise levels.*
 - **Status:** Final (user decision, 22 Dec 2026). Catalogue unchanged.
+- **Outcome (22 Dec 2026, CHANGELOG Results "Follow-ups"):** (a) the blur drop holds
+  over 3 seeds (severe 0.470 +/- 0.036 vs clean-trained 0.532 +/- 0.002; all 3 seeds
+  below every clean-trained seed), but left-out models vary more, so its size is
+  uncertain. (b) Grain-only training fixes grain (0.586) and transfers little: about
+  10% of the clean-to-all-6 gap on the other 15 conditions; small gains on blur
+  (+0.02) and dark (+0.09), none on stains or bright. Same pattern as Rusak et al.
+  (blur helped, brightness not).
+- **Draft wording (results):** *A model trained without blur was consistently less
+  robust to severe blur than the clean-trained model (IoU 0.470 +/- 0.036 vs
+  0.532 +/- 0.002, 3 seeds). Training with sensor grain alone removed the grain
+  degradation but recovered only about 10% of the gap on the other noise types,
+  with no benefit for stains or over-exposure. Consistent with Rusak et al. (2020),
+  Gaussian-noise training helped blur but not brightness changes. A single generic
+  noise therefore cannot replace simulating the specific conditions.*
 
 ---
 

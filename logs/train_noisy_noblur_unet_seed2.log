@@ -1,0 +1,58 @@
+Run folder: runs/noisy_noblur_geom_imagenet_cosine_seed2
+Starting training (unet, adam, lr 0.0002, warm-up 0 epoch(s), batch 32 x 1 = 32, train noise p=0.5, holding out blur)...
+Epoch [1/30] - Train Loss: 0.5889 | Val: Skipped
+Epoch [2/30] - Train Loss: 0.4167 | Val Loss: 0.3726 | IoU: 0.6179 | F1: 0.7639 | P: 0.6773 | R: 0.8757
+    Noisy val (monitor only): IoU 0.5543 | P 0.6140 | R 0.8507
+ --> Validation IoU improved from 0.0000 to 0.6179! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [3/30] - Train Loss: 0.3324 | Val: Skipped
+Epoch [4/30] - Train Loss: 0.2728 | Val Loss: 0.2503 | IoU: 0.6590 | F1: 0.7945 | P: 0.7628 | R: 0.8289
+    Noisy val (monitor only): IoU 0.6323 | P 0.7364 | R 0.8173
+ --> Validation IoU improved from 0.6179 to 0.6590! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [5/30] - Train Loss: 0.2385 | Val: Skipped
+Epoch [6/30] - Train Loss: 0.2256 | Val Loss: 0.2084 | IoU: 0.6681 | F1: 0.8010 | P: 0.7943 | R: 0.8078
+    Noisy val (monitor only): IoU 0.6434 | P 0.7776 | R 0.7885
+ --> Validation IoU improved from 0.6590 to 0.6681! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [7/30] - Train Loss: 0.2019 | Val: Skipped
+Epoch [8/30] - Train Loss: 0.1957 | Val Loss: 0.1788 | IoU: 0.6845 | F1: 0.8127 | P: 0.7913 | R: 0.8353
+    Noisy val (monitor only): IoU 0.6648 | P 0.7724 | R 0.8266
+ --> Validation IoU improved from 0.6681 to 0.6845! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [9/30] - Train Loss: 0.1898 | Val: Skipped
+Epoch [10/30] - Train Loss: 0.1833 | Val Loss: 0.1778 | IoU: 0.6717 | F1: 0.8036 | P: 0.8284 | R: 0.7803
+    Noisy val (monitor only): IoU 0.6541 | P 0.8205 | R 0.7634
+Epoch [11/30] - Train Loss: 0.1816 | Val: Skipped
+Epoch [12/30] - Train Loss: 0.1756 | Val Loss: 0.1743 | IoU: 0.6736 | F1: 0.8049 | P: 0.7695 | R: 0.8439
+    Noisy val (monitor only): IoU 0.6619 | P 0.7542 | R 0.8439
+Epoch [13/30] - Train Loss: 0.1735 | Val: Skipped
+Epoch [14/30] - Train Loss: 0.1668 | Val Loss: 0.1650 | IoU: 0.6873 | F1: 0.8147 | P: 0.7852 | R: 0.8464
+    Noisy val (monitor only): IoU 0.6765 | P 0.7710 | R 0.8466
+ --> Validation IoU improved from 0.6845 to 0.6873! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [15/30] - Train Loss: 0.1657 | Val: Skipped
+Epoch [16/30] - Train Loss: 0.1644 | Val Loss: 0.1613 | IoU: 0.6887 | F1: 0.8157 | P: 0.7943 | R: 0.8382
+    Noisy val (monitor only): IoU 0.6751 | P 0.7865 | R 0.8265
+ --> Validation IoU improved from 0.6873 to 0.6887! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [17/30] - Train Loss: 0.1656 | Val: Skipped
+Epoch [18/30] - Train Loss: 0.1608 | Val Loss: 0.1556 | IoU: 0.6941 | F1: 0.8195 | P: 0.7907 | R: 0.8504
+    Noisy val (monitor only): IoU 0.6833 | P 0.7867 | R 0.8387
+ --> Validation IoU improved from 0.6887 to 0.6941! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [19/30] - Train Loss: 0.1578 | Val: Skipped
+Epoch [20/30] - Train Loss: 0.1573 | Val Loss: 0.1562 | IoU: 0.6943 | F1: 0.8196 | P: 0.8029 | R: 0.8370
+    Noisy val (monitor only): IoU 0.6835 | P 0.7951 | R 0.8297
+ --> Validation IoU improved from 0.6941 to 0.6943! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [21/30] - Train Loss: 0.1557 | Val: Skipped
+Epoch [22/30] - Train Loss: 0.1543 | Val Loss: 0.1538 | IoU: 0.6950 | F1: 0.8201 | P: 0.8091 | R: 0.8314
+    Noisy val (monitor only): IoU 0.6857 | P 0.8032 | R 0.8242
+ --> Validation IoU improved from 0.6943 to 0.6950! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Epoch [23/30] - Train Loss: 0.1532 | Val: Skipped
+Epoch [24/30] - Train Loss: 0.1509 | Val Loss: 0.1561 | IoU: 0.6931 | F1: 0.8187 | P: 0.7996 | R: 0.8388
+    Noisy val (monitor only): IoU 0.6873 | P 0.7905 | R 0.8404
+Epoch [25/30] - Train Loss: 0.1499 | Val: Skipped
+Epoch [26/30] - Train Loss: 0.1507 | Val Loss: 0.1553 | IoU: 0.6944 | F1: 0.8196 | P: 0.8128 | R: 0.8266
+    Noisy val (monitor only): IoU 0.6901 | P 0.8067 | R 0.8268
+Epoch [27/30] - Train Loss: 0.1492 | Val: Skipped
+Epoch [28/30] - Train Loss: 0.1486 | Val Loss: 0.1554 | IoU: 0.6945 | F1: 0.8197 | P: 0.8029 | R: 0.8372
+    Noisy val (monitor only): IoU 0.6897 | P 0.7973 | R 0.8363
+Epoch [29/30] - Train Loss: 0.1480 | Val: Skipped
+Epoch [30/30] - Train Loss: 0.1480 | Val Loss: 0.1544 | IoU: 0.6954 | F1: 0.8204 | P: 0.8073 | R: 0.8339
+    Noisy val (monitor only): IoU 0.6903 | P 0.8011 | R 0.8331
+ --> Validation IoU improved from 0.6950 to 0.6954! Saving runs/noisy_noblur_geom_imagenet_cosine_seed2/best_model.pth
+Total training time: 66.41 minutes

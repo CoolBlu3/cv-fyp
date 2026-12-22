@@ -591,9 +591,8 @@ Test IoU on the **left-out** type (clean-trained / trained without it / trained 
   dark 0.167 -> 0.389). Stains and grain are unlike anything else in the set and get
   essentially no benefit: these must be seen in training.
 - **Blur gets worse without blur training:** severe blur 0.534 (clean-trained) ->
-  0.462, mainly lost recall (0.75 -> 0.59). Training on the other 5 noises seems to
-  make the model rely more on sharp edges. One seed only, but the drop (0.07) is far
-  larger than seed spread (std 0.002), so it is probably real.
+  0.462, mainly lost recall (0.75 -> 0.59). **Confirmed with 3 seeds** (follow-up
+  below): 0.470 +/- 0.036 vs clean-trained 0.532 +/- 0.002.
 - **Leaving one type out does not hurt the other five:** mean IoU over the other 15
   conditions is within 0.004 of the all-6 model for every run (largest single drop
   0.013, bright/severe without grain).
@@ -602,6 +601,58 @@ Test IoU on the **left-out** type (clean-trained / trained without it / trained 
 - **Meaning for the report:** objective 3's robustness is mostly specific to the noise
   types used in training, with some transfer between similar types (lighting
   changes). It should be described as in-family robustness, not general robustness.
+
+### Follow-ups: blur-left-out seeds and grain-only training (22 Dec 2026, DECISIONS F6)
+Commit `882b90e`. Tables `results/noise_test_unet_noisy_noblur.md` (now 3 seeds, built
+with `--reuse` so seed 42 was not re-run) and `results/noise_test_unet_noisy_onlygrain.md`.
+The grain-only run's config says `882b90e+dirty`: the only uncommitted change was the
+blur table just rewritten by the same queued command; no code had changed.
+
+**Blur left out, 3 seeds** (seed 42 from c760e69, seeds 1-2 from 882b90e; same code
+for training):
+
+| Severe blur | Seed 42 | Seed 1 | Seed 2 | Mean +/- std |
+|---|---|---|---|---|
+| Clean-trained | 0.534 | 0.530 | 0.532 | 0.532 +/- 0.002 |
+| Blur left out | 0.462 | 0.439 | 0.510 | **0.470 +/- 0.036** |
+| All 6 | | | | 0.577 +/- 0.006 |
+
+- The drop holds: all 3 left-out seeds are below every clean-trained seed. Medium blur
+  is also lower (0.563 +/- 0.011 vs 0.579 +/- 0.003); mild is equal. Recall falls
+  (0.61 vs 0.75 at severe).
+- Left-out models vary much more between seeds (std 0.036 vs 0.002), so the size of
+  the drop is uncertain (roughly 0.02-0.09); its direction is consistent.
+- Clean test IoU 0.589 +/- 0.003, and the other 15 conditions match the all-6 model.
+
+**Grain only, seed 42** (IoU; clean-trained is the 3-seed mean +/- std):
+
+| Severe | Clean-trained | Grain only | All 6 (seed 42) |
+|---|---|---|---|
+| grain (trained) | 0.217 +/- 0.083 | 0.586 | 0.581 |
+| blur | 0.532 +/- 0.002 | **0.553** | 0.580 |
+| dark | 0.177 +/- 0.009 | **0.269** | 0.559 |
+| shadow | 0.364 +/- 0.038 | 0.408 | 0.573 |
+| stain | 0.171 +/- 0.003 | 0.169 | 0.558 |
+| bright | 0.081 +/- 0.006 | 0.067 | 0.589 |
+
+- **Grain itself is fully fixed** (0.586, same as the all-6 model); clean IoU 0.587.
+- **Little transfer to the other types:** mean over the 15 non-grain conditions 0.417
+  (clean-trained, seed 42) -> 0.433 (grain only), against 0.581 for all-6 training:
+  about 10% of the gap.
+- **Small real gains on blur (+0.02) and dark (+0.09)**, both well above seed spread;
+  shadow +0.04 is within seed spread; **no gain on stains or bright** (bright recall
+  stays at 0.07).
+- **Matches Rusak et al. (2020) in pattern:** Gaussian-noise training helped blur but
+  not brightness in their ImageNet-C results too (their Table 9). The dark gain has no
+  counterpart there (unexplained). Our grain is weaker than their best sigma, so the
+  small size of the transfer is also expected from their Fig. 2.
+- **Blur, combined result:** grain-only training *improves* blur slightly, while
+  training on the 5 non-blur types (which include grain) *hurts* it. So the blur loss
+  comes from the lighting/stain training, not from grain; the "relies on sharp edges"
+  explanation stays a hypothesis.
+- **Meaning for the report:** one simple generic noise does not replace simulating
+  the specific road conditions; each condition (especially stains and over-exposure)
+  has to be in training.
 
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
@@ -678,8 +729,9 @@ whether to hold out any types or severities.
    removes almost all degradation for both models, including stains.
    Leave-one-out done 22 Dec 2026 (DECISIONS F5, see Results): transfer to an unseen
    type is partial for lighting noises and absent for stains and grain; blur gets worse.
-   **Next:** blur-left-out seeds 1-2 and grain-only run (DECISIONS F6, section 16);
-   CFD zero-shot (real-world unseen conditions); report figures.
+   Follow-ups done 22 Dec 2026 (DECISIONS F6, see Results): blur drop confirmed over
+   3 seeds; grain-only training fixes grain but transfers little.
+   **Next:** CFD zero-shot (real-world unseen conditions); report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.
