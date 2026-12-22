@@ -768,7 +768,8 @@ whether to hold out any types or severities.
    type is partial for lighting noises and absent for stains and grain; blur gets worse.
    Follow-ups done 22 Dec 2026 (DECISIONS F6, see Results): blur drop confirmed over
    3 seeds; grain-only training fixes grain but transfers little.
-   **Next:** CFD zero-shot (real-world unseen conditions); report figures.
+   **Next:** CFD zero-shot (real-world unseen conditions); SegFormer blur-left-out
+   and grain-only runs (DECISIONS F7); report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: zero-shot evaluation on CFD; noise severity sweeps; tests; README.

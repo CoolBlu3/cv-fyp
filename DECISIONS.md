@@ -637,6 +637,24 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 
 ---
 
+### F7. SegFormer versions of the two surprising leave-one-out findings (exploratory)
+- **Decision:** two SegFormer runs, seed 42, same settings as F3/F6: (a) blur left
+  out (`--model segformer --train-noise --holdout-noise blur`), (b) grain only
+  (`--model segformer --train-noise --only-noise grain`); each tested on all 18
+  conditions.
+- **Alternatives:** full SegFormer leave-one-out (6 runs, about 12 h); more U-Net
+  seeds; no SegFormer follow-up.
+- **Reason:** the research question compares a CNN with a transformer. The U-Net
+  results (blur worse when left out; grain-only transfers little) may be architecture
+  specific: SegFormer was already far more robust to grain/dark/bright after clean
+  training (objective 2), so it may transfer differently. Two runs cover the two
+  findings that are surprising or tied to a published claim (Rusak et al. 2020).
+- **Limitations:** one seed each; SegFormer blur-left-out seed spread unknown
+  (U-Net's was 0.036), so a small difference would be inconclusive.
+- **Draft wording:** *To check whether these effects are specific to the CNN, the
+  blur-excluded and grain-only settings were repeated once with SegFormer.*
+- **Status:** Final (user decision, 22 Dec 2026).
+
 ## G. Zero-shot test on a second dataset
 
 ### G1. CFD zero-shot evaluation: setup
