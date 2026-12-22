@@ -37,6 +37,8 @@ Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
 - `evaluate_noise.py`: objective 2 sweep, clean-trained runs scored under every noise
   condition at their clean-val threshold. `--split val` to calibrate, `--split test` once.
   Results in `runs/<run>/noise_eval_<split>.json` and `results/noise_<split>_<model>.md`.
+- `evaluate_cfd.py`: zero-shot test on CFD (`CFD/`, git-ignored), strict metrics at
+  480x320, CRACK500 val threshold; `runs/<run>/cfd_eval.json`, `results/cfd_test.md`.
 - `augmentations.py`: Albumentations pipelines (`none`, `flip`, `geom`).
 - `utils.py`: `get_device`, `confusion_counts`, `compute_metrics`, run logging.
 - `train_noise.py`: random training noise (`TrainNoise`), strengths interpolated
@@ -45,7 +47,7 @@ Next: CFD zero-shot, then report figures (see CHANGELOG "Next steps").
   `noise_seed()` gives fixed per-image seeds.
 - `scripts/`: figure and check scripts, run from the root as `uv run python -m scripts.<name>`
   (`make_noise_preview`, `compare_builtin_vs_custom`, `check_dark_severity`,
-  `check_noise_contrast`, `preview_train_noise`).
+  `check_noise_contrast`, `preview_train_noise`, `make_transfer_heatmap`, `make_cfd_contact_sheets`).
 - `figures/`: all images (index in `figures/README.md`). `logs/`: training/eval logs
   (`eval_original_baseline.log` is the very first run, IoU 0.570).
 - `predict.py`: single-image visual demo (known issues, see CHANGELOG).

@@ -22,3 +22,6 @@ CRACK500
 
 # Mac Files
 .DS_Store
+
+# Second dataset (zero-shot test)
+CFD

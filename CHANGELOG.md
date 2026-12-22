@@ -303,6 +303,28 @@ Reasoning: DECISIONS F5.
   without re-running the test split on old runs. Checked: rebuilding the seed-42
   `noblur` table with `--reuse` gives an identical file.
 
+### 17. Transfer heatmap figure (`scripts/make_transfer_heatmap.py`, new, 22 Dec 2026)
+- `figures/transfer_heatmap.png`: rows = how the U-Net was trained (no noise, all
+  but one type x 6, grain only, all 6), columns = tested noise type at severe, colour
+  and number = test IoU; red outline = noise type not seen in training. All seed 42.
+- Reads only the saved `runs/*/noise_eval_test.json`; no test images are touched.
+
+### 18. CFD zero-shot evaluation (`evaluate_cfd.py`, new, 22 Dec 2026)
+- CFD (CrackForest) downloaded from github.com/cuilimeng/CrackForest-dataset into
+  `CFD/` (git-ignored): 156 images, 118 with ground truth (`groundTruth/*.mat`,
+  `Segmentation` 1 = background, 2 = crack), all 480x320.
+- `evaluate_cfd.py` scores CRACK500-trained runs on the 118 images: run's own
+  CRACK500 val threshold, resize to 512 for the model, probabilities resized back to
+  480x320, strict counts. Saves `runs/<run>/cfd_eval.json` (overall + per-image
+  counts) and `results/cfd_test.{md,csv}`; refuses to re-run a run (test set),
+  `--reuse` rebuilds the table, `--dry-run --limit N` checks without saving. Per-tag
+  rows appear once `data/cfd_tags.csv` (columns `image,tag`) exists. DECISIONS G1.
+- Checked with a 10-image dry run on 3 runs (nothing saved).
+- `scripts/make_cfd_contact_sheets.py`: `figures/cfd_contact_{1..4}.png` (numbered
+  thumbnails of the 118 photos) and a starter `data/cfd_tags.csv` (all `clean`) for
+  tagging by hand.
+- `.gitignore`: added `CFD`; fixed a line where it had merged with `.DS_Store`.
+
 ## Results
 
 All results: U-Net ResNet34 (ImageNet), Dice+BCE, Adam lr 2e-4, 30 epochs, batch 32,

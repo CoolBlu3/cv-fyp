@@ -637,7 +637,34 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
 
 ---
 
-## Pending decisions
+## G. Zero-shot test on a second dataset
+
+### G1. CFD zero-shot evaluation: setup
+- **Decision:** test the 12 main runs (U-Net and SegFormer, clean- and noisy-trained,
+  3 seeds) on the 118 labelled CFD images (CrackForest; Shi et al. 2016, Cui et al.
+  2015), with no retraining. Each run uses its CRACK500 clean-validation threshold.
+  The image is resized to 512x512 as in training; the probability map is resized back
+  to CFD's 480x320 and scored against the original mask. Strict pixel-exact metrics
+  only, for now. Per-image counts are saved so results per image group (clean,
+  shadow, stain; tagged by hand later) need no re-run.
+- **Alternatives:** scoring at 512x512 with the mask resized (damages 1-2 px labels);
+  choosing a CFD threshold (would tune on the test data); a tolerance band (e.g. a
+  prediction within 2 px of a labelled crack counts), common in CFD papers.
+- **Reason:** keeps the CRACK500 rules (threshold from validation only, strict
+  counts over the whole set). CFD labels are much thinner than CRACK500's (cracks
+  are 1.6% of CFD pixels vs 4.5% of CRACK500 test pixels), so strict IoU will be
+  lower partly because of label width, not only missed cracks. A tolerance metric
+  can be added later without retraining (user decision, 22 Dec 2026: strict first).
+- **Evidence:** 10-image dry run (nothing saved, nothing tuned): strict IoU about
+  0.34-0.41, confirming the code works and scores are lower than on CRACK500.
+- **Report section:** Methodology (evaluation), Results (generalisation), Limitations.
+- **Draft wording:** *To test generalisation beyond synthetic noise, all models
+  trained on CRACK500 were evaluated without retraining on the 118 annotated images
+  of the CrackForest dataset (CFD), using the threshold chosen on CRACK500
+  validation. Predictions were resized to CFD's native resolution and scored with the
+  same strict pixel-level metrics.*
+- **Status:** Final for strict metrics; tolerance metric and image tags pending.
+
 - ~~SegFormer recipe and size~~ Done 14 Dec 2026 (B5, B6).
 - ~~SegFormer batch size~~ Done 14 Dec 2026 (B8).
 - ~~Noisy training settings~~ Done 16 Dec 2026 (F2, F3).
