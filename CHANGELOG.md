@@ -3,7 +3,7 @@
 Record of code changes and results, by date. The reasoning behind design decisions,
 with draft report wording, is in `DECISIONS.md`.
 Latest update: 23 Dec 2026
-(CFD zero-shot results; SegFormer blur-left-out and grain-only results).
+(CFD zero-shot results; SegFormer follow-ups; grain-only now 3 seeds for both models).
 
 ---
 
@@ -646,7 +646,9 @@ for training):
   the drop is uncertain (roughly 0.02-0.09); its direction is consistent.
 - Clean test IoU 0.589 +/- 0.003, and the other 15 conditions match the all-6 model.
 
-**Grain only, seed 42** (IoU; clean-trained is the 3-seed mean +/- std):
+**Grain only, seed 42** (IoU; clean-trained is the 3-seed mean +/- std).
+**Superseded 23 Dec 2026:** with 3 seeds the blur and dark gains below were mostly
+seed luck; see "Grain-only training, 3 seeds" further down.
 
 | Severe | Clean-trained | Grain only | All 6 (seed 42) |
 |---|---|---|---|
@@ -722,7 +724,9 @@ and 0.594 (grain only).
   at the clean-trained level (no help either). The U-Net blur loss is CNN-specific
   in these runs. The other 15 noisy conditions are 0.576-0.592, matching all-6.
 
-**Grain only** (severe IoU; clean-trained and all-6 are 3-seed means):
+**Grain only** (severe IoU; clean-trained and all-6 are 3-seed means).
+**Superseded 23 Dec 2026** by the 3-seed results below: the "different transfer"
+claim is weakened.
 
 | Severe | Clean-trained | Grain only | All 6 | U-Net grain-only change |
 |---|---|---|---|---|
@@ -740,6 +744,37 @@ and 0.594 (grain only).
 - **Meaning for the report:** training on all 6 types works for both architectures,
   but transfer to unseen noise types (and to a new dataset, see CFD) depends on the
   architecture.
+
+### Grain-only training, 3 seeds, both models (23 Dec 2026, DECISIONS F8)
+Seeds 1-2 at commit `f09b4ff` (clean, 30 epochs); seed 42 from earlier runs. Tables
+`results/noise_test_unet_noisy_onlygrain.md` and
+`results/noise_test_segformer_noisy_onlygrain.md` (3 seeds, built with `--reuse`).
+
+| IoU (3 seeds) | U-Net clean-trained | U-Net grain only | SegFormer clean-trained | SegFormer grain only |
+|---|---|---|---|---|
+| clean | 0.588 +/- 0.002 | 0.589 +/- 0.002 | 0.593 +/- 0.002 | 0.594 +/- 0.002 |
+| grain severe (trained) | 0.217 +/- 0.083 | **0.586 +/- 0.001** | 0.537 +/- 0.010 | **0.585 +/- 0.002** |
+| blur severe | 0.532 +/- 0.002 | 0.541 +/- 0.010 | 0.552 +/- 0.009 | 0.543 +/- 0.004 |
+| dark severe | 0.177 +/- 0.009 | 0.200 +/- 0.060 | 0.395 +/- 0.017 | 0.386 +/- 0.006 |
+| shadow severe | 0.364 +/- 0.038 | 0.369 +/- 0.035 | 0.419 +/- 0.005 | 0.435 +/- 0.017 |
+| shadow medium | 0.522 +/- 0.008 | 0.518 +/- 0.012 | 0.513 +/- 0.013 | **0.535 +/- 0.002** |
+| stain severe | 0.171 +/- 0.003 | 0.168 +/- 0.002 | 0.167 +/- 0.004 | 0.171 +/- 0.003 |
+| bright severe | 0.081 +/- 0.006 | 0.104 +/- 0.035 | 0.402 +/- 0.014 | **0.443 +/- 0.027** |
+| bright medium | 0.291 +/- 0.018 | 0.321 +/- 0.045 | 0.488 +/- 0.007 | **0.510 +/- 0.017** |
+| mean of 15 non-grain conditions | 0.415 +/- 0.001 | 0.423 +/- 0.010 | 0.481 +/- 0.004 | 0.488 +/- 0.006 |
+| (all-6 training, same mean) | 0.581 +/- 0.002 | | 0.585 +/- 0.002 | |
+
+Bold: every grain-only seed beats every clean-trained seed.
+- **Grain is fixed for both models**, with no clean cost.
+- **U-Net: no reliable transfer.** Seed 42's gains did not repeat: blur 0.553 /
+  0.534 / 0.537, dark 0.269 / 0.158 / 0.175. Bright varies (0.067-0.136).
+- **SegFormer: a small, consistent gain on lighting** (bright, medium shadow,
+  about +0.02-0.04); nothing on blur, dark or stains.
+- **Overall transfer is small for both:** 5% (U-Net) and 7% (SegFormer) of the gap to
+  all-6 training.
+- **Lesson:** grain-only models vary much more between seeds than clean-trained ones
+  (U-Net dark std 0.060 vs 0.009), as blur-left-out did; one seed overstated the
+  U-Net effect.
 
 ### Literature context (to verify against the original papers before citing)
 - Many papers report 2-class **mIoU** (crack + background), which inflates scores by
@@ -770,7 +805,7 @@ Test IoU, mean +/- std over 3 seeds. Details in Results.
 | 3. Robust training (train noisy, test noisy) | Done: mean 0.582, >=94% of clean IoU everywhere | Done: mean 0.586, >=97% of clean IoU everywhere |
 | Added: train noisy, test clean | Done: 0.590 +/- 0.003 (no cost) | Done: 0.591 +/- 0.002 (no cost) |
 | Extra: leave-one-out (unseen noise type) | Done (1 seed; blur 3 seeds): partial transfer within lighting noises, none for stain/grain, blur worse | Blur only (1 seed): blur not harmed |
-| Extra: grain-only training | Done (1 seed): fixes grain; small gains on blur, dark | Done (1 seed): fixes grain; small gains on bright, shadow |
+| Extra: grain-only training | Done (3 seeds): fixes grain; no reliable transfer | Done (3 seeds): fixes grain; small gain on bright/shadow only |
 | Extra: CFD zero-shot (unseen dataset) | Done: clean 0.380 +/- 0.022, noisy 0.427 +/- 0.008 | Done: clean 0.323 +/- 0.009, noisy 0.322 +/- 0.013 |
 
 Still to do: report figures; optional tolerance metric for CFD.
@@ -838,7 +873,10 @@ whether to hold out any types or severities.
    U-Net (+0.047) but not SegFormer; U-Net beats SegFormer on CFD.
    SegFormer follow-ups done 22 Dec 2026 (DECISIONS F7): blur not harmed when left
    out; grain-only transfers to bright/shadow instead of blur/dark.
-   **Next:** report figures; optional CFD tolerance metric.
+   Grain-only seeds 1-2 done 23 Dec 2026 (DECISIONS F8): little transfer for both
+   models; U-Net's seed-42 gains were seed luck.
+   **Next:** CFD tolerance metric (tests the SegFormer thin-crack explanation);
+   report figures.
 5. Evaluate both models on the 2x2 grid: train {clean, noisy} x test {clean, noisy}.
    The train-noisy/test-clean cell separates robustness from general regularisation.
 6. Later: ~~zero-shot evaluation on CFD~~ (done 22 Dec 2026); noise severity sweeps; tests; README.

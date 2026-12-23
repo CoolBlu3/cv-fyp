@@ -1,0 +1,23 @@
+Using device: mps
+Weights: runs/segformer_noisy_onlygrain_geom_imagenet_cosine_seed2/best_model.pth (segformer)
+
+Validation (348 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.6945 |  0.8197 |  0.7731 |  0.8724
+ 0.40 |  0.6990 |  0.8228 |  0.7905 |  0.8579
+ 0.50 |  0.7010 |  0.8242 |  0.8058 |  0.8435
+ 0.60 |  0.7009 |  0.8241 |  0.8207 |  0.8276
+ 0.70 |  0.6980 |  0.8222 |  0.8364 |  0.8083
+
+Best threshold on validation (by IoU): 0.5
+
+Test (1124 images)
+  thr |     IoU |      F1 |    Prec |  Recall
+ 0.30 |  0.5900 |  0.7421 |  0.6826 |  0.8130
+ 0.40 |  0.5922 |  0.7439 |  0.7001 |  0.7934
+ 0.50 |  0.5921 |  0.7438 |  0.7158 |  0.7741
+ 0.60 |  0.5901 |  0.7422 |  0.7311 |  0.7536
+ 0.70 |  0.5854 |  0.7385 |  0.7479 |  0.7294
+
+FINAL TEST RESULT @ threshold 0.5: IoU 0.5921 | F1 0.7438 | Precision 0.7158 | Recall 0.7741
+Saved runs/segformer_noisy_onlygrain_geom_imagenet_cosine_seed2/eval_results.json

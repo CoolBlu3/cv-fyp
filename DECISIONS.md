@@ -634,6 +634,9 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   with no benefit for stains or over-exposure. Consistent with Rusak et al. (2020),
   Gaussian-noise training helped blur but not brightness changes. A single generic
   noise therefore cannot replace simulating the specific conditions.*
+- **Update (23 Dec 2026, F8):** with 3 seeds, the grain-only blur and dark gains
+  were mostly seed luck (blur +0.009 +/- 0.010, dark +0.02 +/- 0.06). Part (b) and
+  the Rusak comparison in the draft wording above are superseded by F8.
 
 ---
 
@@ -665,6 +668,43 @@ draft wording, status. Status is **Final**, **Draft** (may still change) or **Pe
   transferred mainly to the lighting corruptions rather than to blur. Transfer to
   unseen corruption types therefore appears to depend on the architecture, although
   these runs used a single seed.*
+- **Update (23 Dec 2026, F8):** with 3 seeds per model, the "different transfer"
+  claim in (b) is weakened: U-Net's gains were seed luck, and SegFormer keeps only a
+  small gain on lighting. Use the F8 wording instead. Part (a) is unchanged (1 seed).
+
+### F8. Grain-only training: seeds 1 and 2 for both models
+- **Decision:** repeat grain-only training (`--train-noise --only-noise grain`) with
+  seeds 1 and 2 for U-Net and SegFormer, so each has 3 seeds; noise tables rebuilt
+  with `--reuse` (seed 42 not re-run).
+- **Alternatives:** keep one seed and call the result exploratory; add seeds to one
+  model only (the claim is a comparison, so both sides need seeds).
+- **Reason:** the single-seed results suggested the two architectures gain on
+  different noise types (U-Net blur/dark, SegFormer bright/shadow). The blur-left-out
+  runs had shown that noise-trained models can vary much more between seeds than
+  clean-trained ones, so one seed was not enough to claim this.
+- **Outcome (23 Dec 2026, commit `f09b4ff`; severe IoU, 3 seeds):**
+  - Grain is fixed for both (U-Net 0.586 +/- 0.001, SegFormer 0.585 +/- 0.002);
+    clean IoU unchanged (0.589, 0.594).
+  - U-Net: no reliable transfer. Blur 0.541 +/- 0.010 vs 0.532 +/- 0.002 (seed 42
+    gave 0.553, the others 0.534/0.537); dark 0.200 +/- 0.060 vs 0.177 (only seed 42
+    gained); bright 0.104 +/- 0.035 vs 0.081; stain and shadow unchanged.
+  - SegFormer: small, consistent gain on lighting only. Bright severe 0.443 +/- 0.027
+    vs 0.402 +/- 0.014, bright medium 0.510 vs 0.488, shadow medium 0.535 +/- 0.002
+    vs 0.513 +/- 0.013 (every grain seed above every clean seed for these three);
+    shadow severe 0.435 +/- 0.017 vs 0.419 (overlaps). Blur, dark, stain unchanged.
+  - Mean of the 15 non-grain conditions: U-Net 0.415 -> 0.423, SegFormer
+    0.481 -> 0.488: about 5% and 7% of the clean-to-all-6 gap.
+  - The Rusak et al. blur transfer is not reproduced in a reliable way (our grain
+    is weaker than their best sigma, so a small effect is expected).
+- **Lesson:** seed 42 alone overstated the U-Net gains; noise-trained models need
+  their own seed spread, not the clean-trained one, as the yardstick.
+- **Draft wording (results):** *Training with sensor grain alone removed the grain
+  degradation for both models without affecting clean accuracy, but recovered only
+  5-7% of the gap on the other corruption types (3 seeds). The only consistent
+  transfer was a small improvement for SegFormer under brightness changes and
+  shadows; U-Net showed no reliable transfer. A single generic noise therefore
+  cannot replace simulating the specific road conditions.*
+- **Status:** Final (user decision, 22 Dec 2026; results 23 Dec 2026).
 
 ## G. Zero-shot test on a second dataset
 

@@ -25,12 +25,12 @@ noisy training costs no clean accuracy and keeps >=94% of clean IoU under every
 noise (stains fixed); the U-Net/SegFormer gap nearly closes. In-family only (same
 noise generators). Leave-one-out done (U-Net, seed 42, 22 Dec 2026, DECISIONS F5):
 partial transfer between lighting noises, none for stains/grain, blur gets worse
-(confirmed over 3 seeds). Grain-only training fixes grain, transfers little (DECISIONS F6).
-SegFormer follow-ups (DECISIONS F7, 1 seed): blur not harmed when left out; grain-only
-transfers to bright/shadow (U-Net: blur/dark), so transfer is architecture-dependent.
+(confirmed over 3 seeds). Grain-only training (3 seeds, both models, DECISIONS F8) fixes
+grain but transfers little (5-7% of the gap): none reliable for U-Net, a small lighting
+gain for SegFormer. SegFormer blur-left-out (F7, 1 seed): blur not harmed.
 CFD zero-shot done (DECISIONS G1): U-Net clean 0.380, noisy 0.427; SegFormer 0.323 /
 0.322 (U-Net ahead on CFD; noisy training helps U-Net only).
-Next: report figures (see CHANGELOG "Next steps").
+Next: CFD tolerance metric, then report figures (see CHANGELOG "Next steps").
 
 ## Code layout
 - `main.py`: training, `--model unet` (default) or `segformer`. CLI options; writes `runs/<name>/`.

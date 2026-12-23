@@ -1,0 +1,75 @@
+Device: mps | split: test | 19 conditions x 3 runs
+
+noisy_onlygrain_geom_imagenet_cosine_seed42: reusing saved noise_eval_test.json
+
+noisy_onlygrain_geom_imagenet_cosine_seed1
+  model: unet, threshold from clean val: 0.5
+  clean            IoU 0.5901  F1 0.7422  (24s)
+  shadow/mild      IoU 0.5781  F1 0.7327  (24s)
+  shadow/medium    IoU 0.5076  F1 0.6734  (24s)
+  shadow/severe    IoU 0.3578  F1 0.5271  (23s)
+  stain/mild       IoU 0.5674  F1 0.7240  (23s)
+  stain/medium     IoU 0.3383  F1 0.5056  (23s)
+  stain/severe     IoU 0.1650  F1 0.2832  (23s)
+  grain/mild       IoU 0.5913  F1 0.7431  (23s)
+  grain/medium     IoU 0.5904  F1 0.7424  (23s)
+  grain/severe     IoU 0.5859  F1 0.7389  (23s)
+  blur/mild        IoU 0.5897  F1 0.7419  (22s)
+  blur/medium      IoU 0.5758  F1 0.7308  (22s)
+  blur/severe      IoU 0.5338  F1 0.6960  (22s)
+  dark/mild        IoU 0.5170  F1 0.6816  (22s)
+  dark/medium      IoU 0.3232  F1 0.4885  (22s)
+  dark/severe      IoU 0.1576  F1 0.2722  (22s)
+  bright/mild      IoU 0.5406  F1 0.7018  (22s)
+  bright/medium    IoU 0.3284  F1 0.4944  (22s)
+  bright/severe    IoU 0.1101  F1 0.1983  (22s)
+
+noisy_onlygrain_geom_imagenet_cosine_seed2
+  model: unet, threshold from clean val: 0.5
+  clean            IoU 0.5911  F1 0.7430  (22s)
+  shadow/mild      IoU 0.5779  F1 0.7325  (23s)
+  shadow/medium    IoU 0.5141  F1 0.6791  (23s)
+  shadow/severe    IoU 0.3417  F1 0.5093  (23s)
+  stain/mild       IoU 0.5705  F1 0.7265  (22s)
+  stain/medium     IoU 0.3610  F1 0.5304  (23s)
+  stain/severe     IoU 0.1693  F1 0.2896  (23s)
+  grain/mild       IoU 0.5921  F1 0.7438  (23s)
+  grain/medium     IoU 0.5926  F1 0.7442  (23s)
+  grain/severe     IoU 0.5849  F1 0.7381  (23s)
+  blur/mild        IoU 0.5932  F1 0.7447  (22s)
+  blur/medium      IoU 0.5780  F1 0.7325  (22s)
+  blur/severe      IoU 0.5371  F1 0.6988  (22s)
+  dark/mild        IoU 0.5289  F1 0.6919  (22s)
+  dark/medium      IoU 0.3435  F1 0.5114  (22s)
+  dark/severe      IoU 0.1753  F1 0.2983  (22s)
+  bright/mild      IoU 0.5499  F1 0.7096  (22s)
+  bright/medium    IoU 0.3616  F1 0.5311  (22s)
+  bright/severe    IoU 0.1360  F1 0.2394  (23s)
+
+# Noise degradation: unet_noisy_onlygrain, test split
+
+3 runs: noisy_onlygrain_geom_imagenet_cosine_seed42, noisy_onlygrain_geom_imagenet_cosine_seed1, noisy_onlygrain_geom_imagenet_cosine_seed2. Threshold per run chosen on clean validation. Mean +/- std over runs.
+
+| Condition | IoU | Drop vs clean | F1 | Precision | Recall |
+|---|---|---|---|---|---|
+| clean | 0.5894 +/- 0.0020 | +0.0000 | 0.7417 | 0.7144 | 0.7713 |
+| shadow/mild | 0.5786 +/- 0.0010 | +0.0108 | 0.7331 | 0.6997 | 0.7700 |
+| shadow/medium | 0.5178 +/- 0.0125 | +0.0716 | 0.6823 | 0.6142 | 0.7683 |
+| shadow/severe | 0.3693 +/- 0.0347 | +0.2202 | 0.5387 | 0.4361 | 0.7155 |
+| stain/mild | 0.5698 +/- 0.0022 | +0.0197 | 0.7259 | 0.6869 | 0.7699 |
+| stain/medium | 0.3639 +/- 0.0271 | +0.2256 | 0.5332 | 0.4106 | 0.7641 |
+| stain/severe | 0.1677 +/- 0.0024 | +0.4217 | 0.2872 | 0.1779 | 0.7464 |
+| grain/mild | 0.5905 +/- 0.0020 | -0.0011 | 0.7426 | 0.7144 | 0.7733 |
+| grain/medium | 0.5909 +/- 0.0015 | -0.0015 | 0.7429 | 0.7120 | 0.7768 |
+| grain/severe | 0.5855 +/- 0.0005 | +0.0039 | 0.7386 | 0.7074 | 0.7729 |
+| blur/mild | 0.5910 +/- 0.0020 | -0.0015 | 0.7429 | 0.7168 | 0.7712 |
+| blur/medium | 0.5811 +/- 0.0074 | +0.0083 | 0.7350 | 0.7009 | 0.7732 |
+| blur/severe | 0.5413 +/- 0.0103 | +0.0482 | 0.7023 | 0.6543 | 0.7587 |
+| dark/mild | 0.5279 +/- 0.0104 | +0.0616 | 0.6910 | 0.5980 | 0.8190 |
+| dark/medium | 0.3662 +/- 0.0578 | +0.2232 | 0.5344 | 0.4030 | 0.8185 |
+| dark/severe | 0.2005 +/- 0.0596 | +0.3890 | 0.3313 | 0.2554 | 0.6213 |
+| bright/mild | 0.5391 +/- 0.0116 | +0.0503 | 0.7005 | 0.7629 | 0.6480 |
+| bright/medium | 0.3206 +/- 0.0453 | +0.2688 | 0.4844 | 0.8081 | 0.3483 |
+| bright/severe | 0.1043 +/- 0.0349 | +0.4851 | 0.1877 | 0.8364 | 0.1069 |
+
+Saved results/noise_test_unet_noisy_onlygrain.md and .csv

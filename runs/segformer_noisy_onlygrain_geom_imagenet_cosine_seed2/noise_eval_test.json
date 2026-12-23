@@ -1,0 +1,153 @@
+{
+  "split": "test",
+  "threshold_from_clean_val": 0.5,
+  "git": "f09b4ff+dirty",
+  "noise_catalogue": {
+    "shadow": {
+      "mild": "SoftShadows(p=1.0, num_shadows=1, size_range=(0.4, 0.6), darkness=0.3)",
+      "medium": "SoftShadows(p=1.0, num_shadows=2, size_range=(0.4, 0.7), darkness=0.45)",
+      "severe": "SoftShadows(p=1.0, num_shadows=3, size_range=(0.5, 0.8), darkness=0.6)"
+    },
+    "stain": {
+      "mild": "Stains(p=1.0, num_stains=2, radius_range=(0.06, 0.1), darkness=0.35)",
+      "medium": "Stains(p=1.0, num_stains=4, radius_range=(0.08, 0.14), darkness=0.5)",
+      "severe": "Stains(p=1.0, num_stains=7, radius_range=(0.1, 0.18), darkness=0.65)"
+    },
+    "grain": {
+      "mild": "GaussNoise(p=1.0, mean_range=(0.0, 0.0), noise_scale_factor=1.0, per_channel=True, std_range=(0.04, 0.04))",
+      "medium": "GaussNoise(p=1.0, mean_range=(0.0, 0.0), noise_scale_factor=1.0, per_channel=True, std_range=(0.08, 0.08))",
+      "severe": "GaussNoise(p=1.0, mean_range=(0.0, 0.0), noise_scale_factor=1.0, per_channel=True, std_range=(0.15, 0.15))"
+    },
+    "blur": {
+      "mild": "GaussianBlur(p=1.0, blur_limit=(0, 0), sigma_limit=(1.0, 1.0))",
+      "medium": "GaussianBlur(p=1.0, blur_limit=(0, 0), sigma_limit=(2.0, 2.0))",
+      "severe": "GaussianBlur(p=1.0, blur_limit=(0, 0), sigma_limit=(3.5, 3.5))"
+    },
+    "dark": {
+      "mild": "RandomGamma(p=1.0, gamma_limit=(150.0, 150.0))",
+      "medium": "RandomGamma(p=1.0, gamma_limit=(220.0, 220.0))",
+      "severe": "RandomGamma(p=1.0, gamma_limit=(300.0, 300.0))"
+    },
+    "bright": {
+      "mild": "RandomGamma(p=1.0, gamma_limit=(67.0, 67.0))",
+      "medium": "RandomGamma(p=1.0, gamma_limit=(45.0, 45.0))",
+      "severe": "RandomGamma(p=1.0, gamma_limit=(33.0, 33.0))"
+    }
+  },
+  "results": {
+    "clean": {
+      "iou": 0.5920946043742877,
+      "f1": 0.7437932428732626,
+      "precision": 0.7157584286534603,
+      "recall": 0.7741137160172081
+    },
+    "shadow/mild": {
+      "iou": 0.5806386922767205,
+      "f1": 0.7346886990857856,
+      "precision": 0.7060925317955331,
+      "recall": 0.7656988742631139
+    },
+    "shadow/medium": {
+      "iou": 0.5344535932677742,
+      "f1": 0.6966044403201549,
+      "precision": 0.6460065879904135,
+      "recall": 0.755801906686597
+    },
+    "shadow/severe": {
+      "iou": 0.41563443516892734,
+      "f1": 0.587205884292197,
+      "precision": 0.4936520039576996,
+      "recall": 0.7245106747603454
+    },
+    "stain/mild": {
+      "iou": 0.5680429998843679,
+      "f1": 0.7245247737801287,
+      "precision": 0.6821908073630447,
+      "recall": 0.7724605079612384
+    },
+    "stain/medium": {
+      "iou": 0.3613664007181218,
+      "f1": 0.5308877911596772,
+      "precision": 0.40586501456002033,
+      "recall": 0.7672235581571178
+    },
+    "stain/severe": {
+      "iou": 0.16774211053770904,
+      "f1": 0.2872930744279985,
+      "precision": 0.17592435218833133,
+      "recall": 0.7829192906510433
+    },
+    "grain/mild": {
+      "iou": 0.5922696959226997,
+      "f1": 0.7439313797647668,
+      "precision": 0.7141901042887028,
+      "recall": 0.7762573436198755
+    },
+    "grain/medium": {
+      "iou": 0.5909632024155225,
+      "f1": 0.7428999005360738,
+      "precision": 0.7121366083331163,
+      "recall": 0.7764410536407108
+    },
+    "grain/severe": {
+      "iou": 0.5828248554338511,
+      "f1": 0.7364363194487482,
+      "precision": 0.7077240799779367,
+      "recall": 0.7675767719380893
+    },
+    "blur/mild": {
+      "iou": 0.5899800654271387,
+      "f1": 0.7421225941831466,
+      "precision": 0.7101829876798236,
+      "recall": 0.7770703788475773
+    },
+    "blur/medium": {
+      "iou": 0.5700787995911702,
+      "f1": 0.7261785838259991,
+      "precision": 0.691255150135355,
+      "recall": 0.7648185717838968
+    },
+    "blur/severe": {
+      "iou": 0.5400258995710427,
+      "f1": 0.7013205423642045,
+      "precision": 0.6498334743923465,
+      "recall": 0.7616684245396472
+    },
+    "dark/mild": {
+      "iou": 0.5616246080568377,
+      "f1": 0.7192824769272547,
+      "precision": 0.6363508418106665,
+      "recall": 0.8270692526675087
+    },
+    "dark/medium": {
+      "iou": 0.476812778521292,
+      "f1": 0.6457321949756105,
+      "precision": 0.5167526162672933,
+      "recall": 0.8605131580632831
+    },
+    "dark/severe": {
+      "iou": 0.38031168580972047,
+      "f1": 0.551051896060159,
+      "precision": 0.4201086521591518,
+      "recall": 0.800585625777583
+    },
+    "bright/mild": {
+      "iou": 0.5711689383449977,
+      "f1": 0.7270624111836665,
+      "precision": 0.7540273878087453,
+      "recall": 0.7019594501108561
+    },
+    "bright/medium": {
+      "iou": 0.5006041352301374,
+      "f1": 0.667203459563122,
+      "precision": 0.7823669603031995,
+      "recall": 0.5815935672594467
+    },
+    "bright/severe": {
+      "iou": 0.42023013580204877,
+      "f1": 0.5917775228234141,
+      "precision": 0.8006313418857799,
+      "recall": 0.46934383042435573
+    }
+  }
+}
